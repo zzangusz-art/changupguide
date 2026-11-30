@@ -39,7 +39,7 @@ export function listingPage(l, ctx) {
   const gallery = images.length ? `<div class="gallery">
       <div class="gallery__stickers">${(l.tags || []).slice(0, 3).map((t, i) => sticker(t, { tone: ['yellow', 'red', 'blue'][i % 3], rot: [-6, 5, -3][i % 3] })).join('')}</div>
       <div class="gallery__main">${img(images[0], `${l.title} 매장 사진`, { lazy: false, w: 800, h: 600 })}</div>
-      ${images.length > 1 ? `<div class="gallery__thumbs">${thumbs.map((t, i) => `<button type="button" data-full="${esc(/^https?:/.test(images[i]) ? images[i] : u('/' + images[i]))}" aria-label="사진 ${i + 1}">${img(t, '', { w: 92, h: 69 })}</button>`).join('')}</div>` : `<div class="gallery__thumbs"><button type="button" data-full="${esc(/^https?:/.test(images[0]) ? images[0] : u('/' + images[0]))}" aria-current="true" style="width:92px">${img(thumbs[0], '', { w: 92, h: 69 })}</button></div>`}
+      ${images.length > 1 ? `<div class="gallery__thumbs">${thumbs.map((t, i) => `<button type="button" data-full="${esc(/^https?:/.test(images[i]) ? images[i] : u('/' + images[i]))}" aria-label="사진 ${i + 1}">${img(t, `${l.title} 사진 ${i + 1}`, { w: 92, h: 69 })}</button>`).join('')}</div>` : `<div class="gallery__thumbs"><button type="button" data-full="${esc(/^https?:/.test(images[0]) ? images[0] : u('/' + images[0]))}" aria-current="true" style="width:92px">${img(thumbs[0], `${l.title} 사진`, { w: 92, h: 69 })}</button></div>`}
       <div class="gallery__count">${ICONS.camera}<b>1</b> / ${images.length}</div>
     </div>` : `<div class="gallery"><div class="gallery__main"><div class="img-empty">${ILLO.shop}</div></div></div>`;
 

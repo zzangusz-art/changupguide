@@ -13,7 +13,7 @@ export function koreaMap(counts, { active = '', links = s => u(`/region/${encode
   const order = [...SIDO_ORDER].sort((a, b) => (a === active) - (b === active));
   const shapes = order.map(s => {
     const c = counts[s] || 0; const has = c > 0; const lvl = has ? Math.min(4, 1 + Math.floor(c / max * 3.99)) : 0;
-    const inner = `<path d="${paths[s]}" class="kmap__sido ${has ? `is-has lvl-${lvl}` : ''} ${s === active ? 'is-active' : ''}" data-sido="${esc(s)}"><title>${esc(SIDO_FULL[s] || s)} ${c ? `${c}건` : '등록 준비 중'}</title></path>`;
+    const inner = `<path d="${paths[s]}" class="kmap__sido ${has ? `is-has lvl-${lvl}` : ''} ${s === active ? 'is-active' : ''}" data-sido="${esc(s)}" role="img" aria-label="${esc(SIDO_FULL[s] || s)} ${c ? `${c}건` : '등록 준비 중'}"></path>`;
     return has ? `<a href="${links(s)}" aria-label="${esc(SIDO_FULL[s] || s)} 창업 매장 ${c}건">${inner}</a>` : inner;
   }).join('');
   const names = focus === 'capital' ? CAPITAL : SIDO_ORDER;
