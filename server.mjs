@@ -660,10 +660,14 @@ async function api(req, res, url) {
 }
 
 // ---------- 정적 ----------
+let _rd = { mtime: 0, map: {} };
+function urlRedirects() { try { const f = path.join(DIST, 'redirects.json'); const mt = fs.statSync(f).mtimeMs; if (mt !== _rd.mtime) _rd = { mtime: mt, map: JSON.parse(fs.readFileSync(f, 'utf-8')) }; } catch {} return _rd.map; }
 function serveStatic(req, res, url) {
   let p; try { p = decodeURIComponent(url.pathname); } catch { res.writeHead(400); return res.end(); }
   if (BASE && p.startsWith(BASE)) p = p.slice(BASE.length) || '/';
   if (p.includes('..')) { res.writeHead(400); return res.end(); }
+  // 하이픈 있던 옛 허브 주소(/brand/mega-coffee/ 등) → 새 주소로 영구 이동 (표는 빌드가 dist/redirects.json 으로 만든다)
+  { const rd = urlRedirects(); for (const o in rd) if (p === o.slice(0, -1) || p.startsWith(o)) { res.writeHead(301, { Location: BASE + rd[o] + p.slice(o.length) + url.search, 'Cache-Control': 'public, max-age=86400' }); return res.end(); } }
   let file = path.join(DIST, p);
   if (p.endsWith('/')) file = path.join(file, 'index.html');
   else if (!path.extname(file) && fs.existsSync(path.join(file, 'index.html'))) { res.writeHead(301, { Location: BASE + p + '/' + url.search }); return res.end(); }

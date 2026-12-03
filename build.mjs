@@ -79,6 +79,23 @@ for (const p of hubPages(ctx)) emit(p.path, p.html, p);
 for (const p of miscPages(ctx)) emit(p.path, p.html, p);
 for (const p of blogPages(ctx)) emit(p.path, p.html, p);
 
+// ---- 허브 주소의 하이픈(-) 없애기 (2026-12-03 요청: 네이버 파워링크 연결 URL에 하이픈이 들어가면 링크를 걸 수 없음) ----
+// 데이터의 slug(DB 키)는 그대로 두고 공개 주소만 바꾼다. 옛 주소는 서버가 redirects.json 을 보고 301로 넘긴다.
+const URL_RENAME = {};
+{
+  const nohy = (seg, kind) => (kind === 'budget' ? seg.replace(/^(\d+)-(\d+)$/, '$1to$2') : seg).replace(/-/g, '');
+  const taken = new Set(pages.map(p => p.path));
+  for (const p of pages) {
+    const m = p.path.match(/^\/(brand|theme|budget|pick|category)\/([^/]*-[^/]*)\/$/); if (!m) continue;
+    const to = `/${m[1]}/${nohy(m[2], m[1])}/`;
+    if (taken.has(to)) { console.log('[url] 바꿀 주소가 이미 있어 그대로 둠', p.path, '→', to); continue; }
+    URL_RENAME[p.path] = to;
+  }
+}
+const RENAME_RE = Object.keys(URL_RENAME).length ? new RegExp(Object.keys(URL_RENAME).sort((a, b) => b.length - a.length).map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g') : null;
+const renameUrls = s => RENAME_RE ? s.replace(RENAME_RE, m => URL_RENAME[m]) : s;
+if (RENAME_RE) for (const p of pages) { p.path = renameUrls(p.path); p.html = renameUrls(p.html); }
+
 for (const p of pages) {
   const fsPath = decodeURIComponent(p.path);
   const file = fsPath.endsWith('/') ? path.join(DIST, fsPath, 'index.html') : path.join(DIST, fsPath);
@@ -175,6 +192,14 @@ if (SITE.indexNowKey) fs.writeFileSync(path.join(DIST, `${SITE.indexNowKey}.txt`
 if (process.env.CNAME) fs.writeFileSync(path.join(DIST, 'CNAME'), process.env.CNAME);
 
 console.log(`built ${pages.length} pages (${listingsActive.length} listings, ${duplicates} duplicate→canonical, ${posts.length} posts) → dist/ in ${((Date.now() - t0) / 1000).toFixed(1)}s  base=${SITE.base || '/'} url=${SITE.url} noindex=${SITE.noindex}`);
+
+// 사이트맵·llms.txt·RSS 등 나머지 텍스트 파일도 새 주소로 (관리자 화면·스크립트는 제외), 옛 주소 → 새 주소 표는 서버 301용으로 저장
+if (RENAME_RE) {
+  const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) { if (!['admin', 'js', 'css', 'img', 'photos'].includes(e.name) || d !== DIST) walk(f); continue; } if (/\.(xml|txt|json)$/.test(e.name)) { const s = fs.readFileSync(f, 'utf-8'); const t = renameUrls(s); if (t !== s) fs.writeFileSync(f, t); } } };
+  walk(DIST);
+}
+fs.writeFileSync(path.join(DIST, 'redirects.json'), JSON.stringify(URL_RENAME));
+console.log(`[url] 하이픈 없는 주소로 바꾼 허브 ${Object.keys(URL_RENAME).length}개`);
 
 // 완성본으로 교체: dist → dist.old, dist.building → dist (교체 순간만 아주 짧게 비어 있음)
 {
