@@ -321,14 +321,17 @@ async function pingIndexNow() {
 }
 
 // ---------- SMS ----------
-async function sendSms(to, text) {
+// 담당자 없는 문의를 받을 사람: 직책이 '대표'인 관리자, 없으면 다른 관리자 (휴대폰 번호가 있는 계정만)
+const chief = () => q("SELECT * FROM agents WHERE active=1 AND isAdmin=1 ORDER BY (TRIM(role)='대표') DESC, createdAt").find(a => /^01[016789]\d{7,8}$/.test(String(a.mobile || '').replace(/\D/g, ''))) || null;
+const INQ_LABEL = { buy: '창업 의뢰', sell: '양도 의뢰' }; const INQ_TITLE = '창업가이드 문의 알림';
+async function sendSms(to, text, title = '창업가이드 통화 알림') {
   const cfg = setting('sms') || { provider: 'none' };
   const digits = String(to || '').replace(/[^\d]/g, '');
   if (!digits) return { ok: false, detail: '휴대폰 번호 없음' };
   try {
     if (cfg.provider === 'aligo') {
-      const body = new URLSearchParams({ key: cfg.aligoKey, user_id: cfg.aligoUser, sender: cfg.sender, receiver: digits, msg: text, msg_type: text.length > 45 ? 'LMS' : 'SMS', title: '창업가이드 통화 알림' });
-      const r = await fetch('https://apis.aligo.in/send/', { method: 'POST', body }); const j = await r.json();
+      const body = new URLSearchParams({ key: cfg.aligoKey, user_id: cfg.aligoUser, sender: cfg.sender, receiver: digits, msg: text, msg_type: text.length > 45 ? 'LMS' : 'SMS', title });
+      const r = await fetch('https://apis.aligo.in/send/', { method: 'POST', body, signal: AbortSignal.timeout(10000) }); const j = await r.json();
       return { ok: String(j.result_code) === '1', detail: JSON.stringify(j).slice(0, 300) };
     }
     if (cfg.provider === 'solapi') {
@@ -457,8 +460,9 @@ async function api(req, res, url) {
     run('INSERT INTO inquiries(id,type,name,phone,message,listingId,agentId,data,status,note,createdAt,updatedAt) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)', id, body.type || 'sms', String(body.name || '').slice(0, 40), String(body.phone || '').slice(0, 20), String(body.message || '').slice(0, 1000), body.listingId || '', agentId, JSON.stringify(body).slice(0, 4000), 'new', '', t, t);
     const agent = agentId ? q1('SELECT * FROM agents WHERE id=?', agentId) : null;
     const site = (process.env.SITE_URL || '').replace(/\/$/, '');
-    if (agent) sendSms(agent.mobile, `[창업가이드] 새 ${body.type === 'buy' ? '창업 의뢰' : body.type === 'sell' ? '양도 의뢰' : '문자 상담'}: ${body.name} ${body.phone}${ld ? ` / No.${ld.id} ${ld.title}` : ''} / ${String(body.message || '').slice(0, 60)} → ${site}${BASE}/admin/`).then(r => run('UPDATE inquiries SET note=? WHERE id=?', r.ok ? '담당자 문자 발송됨' : '담당자 문자 미발송: ' + r.detail, id));
-    const admin = q1('SELECT * FROM agents WHERE isAdmin=1 AND id!=? LIMIT 1', agentId); if (admin && setting('notifyAdmin')) sendSms(admin.mobile, `[창업가이드] 새 문의 (${body.type}) ${body.name} ${body.phone}`);
+    const boss = chief(), to = agent || boss, who = agent ? '담당자' : '대표';
+    if (to) sendSms(to.mobile, `[창업가이드] ${agent ? '' : '담당자 없는 '}새 ${INQ_LABEL[body.type] || '문자 상담'}: ${body.name} ${body.phone}${ld ? ` / No.${ld.id} ${ld.title}` : ''} / ${String(body.message || '').slice(0, 60)} → ${site}${BASE}/admin/`, INQ_TITLE).then(r => run('UPDATE inquiries SET note=? WHERE id=?', r.ok ? who + ' 문자 발송됨' : who + ' 문자 미발송: ' + r.detail, id));
+    if (agent && boss && boss.id !== agent.id && setting('notifyAdmin')) sendSms(boss.mobile, `[창업가이드] 새 ${INQ_LABEL[body.type] || '문자 상담'} ${body.name} ${body.phone} (담당 ${agent.name})`, INQ_TITLE);
     return json(res, 200, { ok: true, id });
   }
   if (p === '/auth/login' && m === 'POST') {
@@ -634,7 +638,11 @@ async function api(req, res, url) {
 
   // --- 문의·통화 ---
   if (p === '/inquiries' && m === 'GET') { if (!need()) return; const rows = me.isAdmin ? q('SELECT * FROM inquiries ORDER BY createdAt DESC LIMIT 500') : q('SELECT * FROM inquiries WHERE agentId=? OR agentId=\'\' ORDER BY createdAt DESC LIMIT 300', me.id); return json(res, 200, { items: rows.map(r => ({ ...r, data: JSON.parse(r.data || '{}') })) }); }
-  if ((mm = p.match(/^\/inquiries\/([^/]+)$/)) && m === 'PUT') { if (!need()) return; const cur = q1('SELECT * FROM inquiries WHERE id=?', mm[1]); if (!cur) return json(res, 404, {}); if (!me.isAdmin && cur.agentId && cur.agentId !== me.id) return json(res, 403, { error: '담당 문의만 처리할 수 있습니다' }); run('UPDATE inquiries SET status=?,note=?,agentId=?,updatedAt=? WHERE id=?', body.status || cur.status, body.note ?? cur.note, me.isAdmin && body.agentId != null ? body.agentId : (cur.agentId || me.id), now(), mm[1]); audit(me.id, 'inquiry_update', mm[1], body.status); return json(res, 200, { ok: true }); }
+  if ((mm = p.match(/^\/inquiries\/([^/]+)$/)) && m === 'PUT') { if (!need()) return; const cur = q1('SELECT * FROM inquiries WHERE id=?', mm[1]); if (!cur) return json(res, 404, {}); if (!me.isAdmin && cur.agentId && cur.agentId !== me.id) return json(res, 403, { error: '담당 문의만 처리할 수 있습니다' }); run('UPDATE inquiries SET status=?,note=?,agentId=?,updatedAt=? WHERE id=?', body.status || cur.status, body.note ?? cur.note, me.isAdmin && body.agentId != null ? body.agentId : (cur.agentId || me.id), now(), mm[1]); audit(me.id, 'inquiry_update', mm[1], body.status);
+    // 관리자가 담당자를 새로 배정하면 그 직원에게 문자 (본인 배정, 완료·스팸 처리한 문의는 제외)
+    let sms = null; const next = q1('SELECT * FROM inquiries WHERE id=?', mm[1]);
+    if (me.isAdmin && next.agentId && next.agentId !== cur.agentId && next.agentId !== me.id && ['new', 'contacted'].includes(next.status)) { const ag = q1('SELECT * FROM agents WHERE id=? AND active=1', next.agentId); if (ag) { const r = await sendSms(ag.mobile, `[창업가이드] 문의 담당자로 배정되었습니다. ${INQ_LABEL[cur.type] || '문자 상담'}: ${cur.name} ${cur.phone}${cur.listingId ? ` / No.${cur.listingId}` : ''} / ${String(cur.message || '').slice(0, 60)} → ${(process.env.SITE_URL || '').replace(/\/$/, '')}${BASE}/admin/`, INQ_TITLE); sms = { ok: r.ok, name: ag.name, detail: r.detail }; } }
+    return json(res, 200, { ok: true, sms }); }
   if (p === '/calls' && m === 'GET') { if (!need()) return; return json(res, 200, { items: me.isAdmin ? q('SELECT * FROM calls ORDER BY createdAt DESC LIMIT 500') : q('SELECT * FROM calls WHERE agentId=? ORDER BY createdAt DESC LIMIT 300', me.id) }); }
 
   // --- 메시지·공지 (양방향 소통) ---

@@ -179,16 +179,14 @@ function countUp(el) {
   requestAnimationFrame(step);
 }
 
-// ---------- 통화 연결 + 담당자 문자 알림 ----------
+// ---------- 통화 연결 ----------
 function initCall() {
   document.addEventListener('click', e => {
     const a = e.target.closest('[data-call]'); if (!a) return;
     const listingId = a.dataset.call; const agentId = a.dataset.agent; const phone = a.dataset.phone; const title = a.dataset.title || document.title;
     const payload = { listingId, agentId, phone, title, url: location.href.split('#')[0], ua: navigator.userAgent, at: new Date().toISOString() };
     store.push('calls', payload, 100);
-    const sent = beacon('/api/call-events', payload);
-    if (sent) toast('담당자에게 지금 보신 매장 링크를 문자로 보냈습니다. 바로 연결됩니다.', 'ok', 2500);
-    else if (!CU.api) toast('담당자에게 바로 연결합니다. (서버 연결 시 매장 링크가 자동 문자 발송됩니다)', '', 2500);
+    beacon('/api/call-events', payload);
     // 데스크톱에서 tel: 링크가 동작하지 않을 때 번호 안내
     if (!/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) && phone) { e.preventDefault(); copy(phone); toast(`담당자 번호 ${phone} 를 복사했습니다. 모바일에서는 바로 통화됩니다.`, 'ok', 3500); }
   });
