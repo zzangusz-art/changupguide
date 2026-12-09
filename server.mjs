@@ -324,6 +324,8 @@ async function pingIndexNow() {
 // 담당자 없는 문의를 받을 사람: 직책이 '대표'인 관리자, 없으면 다른 관리자 (휴대폰 번호가 있는 계정만)
 const chief = () => q("SELECT * FROM agents WHERE active=1 AND isAdmin=1 ORDER BY (TRIM(role)='대표') DESC, createdAt").find(a => /^01[016789]\d{7,8}$/.test(String(a.mobile || '').replace(/\D/g, ''))) || null;
 const INQ_LABEL = { buy: '창업 의뢰', sell: '양도 의뢰' }; const INQ_TITLE = '창업가이드 문의 알림';
+// 문자 서비스가 보는 서버 IP (IP 미등록 오류가 났을 때만 확인)
+const serverIp = async () => { try { const t = (await (await fetch('https://api.ipify.org', { signal: AbortSignal.timeout(4000) })).text()).trim(); return /^[0-9a-f.:]{7,45}$/i.test(t) ? t : '확인 실패'; } catch { return '확인 실패'; } };
 async function sendSms(to, text, title = '창업가이드 통화 알림') {
   const cfg = setting('sms') || { provider: 'none' };
   const digits = String(to || '').replace(/[^\d]/g, '');
@@ -332,7 +334,8 @@ async function sendSms(to, text, title = '창업가이드 통화 알림') {
     if (cfg.provider === 'aligo') {
       const body = new URLSearchParams({ key: cfg.aligoKey, user_id: cfg.aligoUser, sender: cfg.sender, receiver: digits, msg: text, msg_type: text.length > 45 ? 'LMS' : 'SMS', title });
       const r = await fetch('https://apis.aligo.in/send/', { method: 'POST', body, signal: AbortSignal.timeout(10000) }); const j = await r.json();
-      return { ok: String(j.result_code) === '1', detail: JSON.stringify(j).slice(0, 300) };
+      const ipErr = /-IP$/.test(String(j.message || '')) ? ` / 이 서버의 현재 IP: ${await serverIp()} (알리고 [문자API] > [신청/인증] > 발송 서버 IP에 등록되어 있어야 합니다)` : '';
+      return { ok: String(j.result_code) === '1', detail: JSON.stringify(j).slice(0, 300) + ipErr };
     }
     if (cfg.provider === 'solapi') {
       const date = now(); const salt = crypto.randomBytes(16).toString('hex');
@@ -446,9 +449,12 @@ async function api(req, res, url) {
     const agent = q1('SELECT * FROM agents WHERE id=?', body.agentId || (ld && ld.agentId) || '') || (ld ? q1('SELECT * FROM agents WHERE mobile=?', ld.agentPhone) : null);
     const id = uid('c'); const t = now();
     const site = (process.env.SITE_URL || '').replace(/\/$/, '');
-    const text = ld ? `[창업가이드] 고객이 매장 No.${ld.id} (${ld.title})을 보고 전화 연결을 시도했습니다. ${site}${BASE}/listing/${ld.id}/ · ${new Date().toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', hour12: false })}` : `[창업가이드] 고객이 담당자 페이지에서 전화 연결을 시도했습니다. ${new Date().toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', hour12: false })}`;
-    const sms = agent ? await sendSms(agent.mobile, text) : { ok: false, detail: '담당자 없음' };
-    run('INSERT INTO calls(id,listingId,agentId,phone,title,url,ua,smsStatus,smsDetail,createdAt) VALUES(?,?,?,?,?,?,?,?,?,?)', id, body.listingId || '', agent ? agent.id : '', agent ? agent.mobile : '', ld ? ld.title : (body.title || ''), body.url || '', (body.ua || '').slice(0, 200), sms.ok ? 'sent' : 'failed', sms.detail, t);
+    const when = new Date().toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', hour12: false, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const text = ld ? `[창업가이드] 고객이 아래 매장을 보고 전화 연결을 눌렀습니다.\n\nNo.${ld.id} ${ld.title}\n${site}${BASE}/listing/${ld.id}/\n\n${when}` : `[창업가이드] 고객이 담당자 페이지에서 전화 연결을 눌렀습니다.\n${when}`;
+    const ua = String(body.ua || '').slice(0, 200); // 같은 기기에서 1분 안에 같은 버튼을 다시 누르면 문자는 한 번만
+    const again = agent && q1("SELECT 1 FROM calls WHERE agentId=? AND listingId=? AND ua=? AND smsStatus='sent' AND createdAt>?", agent.id, String(body.listingId || ''), ua, new Date(Date.now() - 60000).toISOString());
+    const sms = again ? { ok: true, detail: '1분 안에 다시 눌러 문자는 한 번만 보냄' } : agent ? await sendSms(agent.mobile, text) : { ok: false, detail: '담당자 없음' };
+    run('INSERT INTO calls(id,listingId,agentId,phone,title,url,ua,smsStatus,smsDetail,createdAt) VALUES(?,?,?,?,?,?,?,?,?,?)', id, String(body.listingId || ''), agent ? agent.id : '', agent ? agent.mobile : '', ld ? ld.title : (body.title || ''), body.url || '', ua, sms.ok ? 'sent' : 'failed', sms.detail, t);
     return json(res, 200, { ok: true, sms: sms.ok });
   }
   if (p === '/seen' && m === 'POST') { try { recordVisit(req, body, me); } catch (e) { console.log('[visits] 기록 실패', e.message); } res.writeHead(204, { 'Cache-Control': 'no-store' }); return res.end(); }
