@@ -323,7 +323,7 @@ async function pingIndexNow() {
 // ---------- SMS ----------
 // 담당자 없는 문의를 받을 사람: 직책이 '대표'인 관리자, 없으면 다른 관리자 (휴대폰 번호가 있는 계정만)
 const chief = () => q("SELECT * FROM agents WHERE active=1 AND isAdmin=1 ORDER BY (TRIM(role)='대표') DESC, createdAt").find(a => /^01[016789]\d{7,8}$/.test(String(a.mobile || '').replace(/\D/g, ''))) || null;
-const INQ_LABEL = { buy: '창업 의뢰', sell: '양도 의뢰' }; const INQ_TITLE = '창업가이드 문의 알림';
+const INQ_LABEL = { buy: '창업 의뢰', sell: '양도 의뢰', call: '전화 요청' }; const INQ_TITLE = '창업가이드 문의 알림';
 // 문자 서비스가 보는 서버 IP (IP 미등록 오류가 났을 때만 확인)
 const serverIp = async () => { try { const t = (await (await fetch('https://api.ipify.org', { signal: AbortSignal.timeout(4000) })).text()).trim(); return /^[0-9a-f.:]{7,45}$/i.test(t) ? t : '확인 실패'; } catch { return '확인 실패'; } };
 async function sendSms(to, text, title = '창업가이드 통화 알림') {
@@ -468,7 +468,10 @@ async function api(req, res, url) {
     const agent = agentId ? q1('SELECT * FROM agents WHERE id=?', agentId) : null;
     const site = (process.env.SITE_URL || '').replace(/\/$/, '');
     const boss = chief(), to = agent || boss, who = agent ? '담당자' : '대표';
-    if (to) sendSms(to.mobile, `[창업가이드] ${agent ? '' : '담당자 없는 '}새 ${INQ_LABEL[body.type] || '문자 상담'}: ${body.name} ${body.phone}${ld ? ` / No.${ld.id} ${ld.title}` : ''} / ${String(body.message || '').slice(0, 60)} → ${site}${BASE}/admin/`, INQ_TITLE).then(r => run('UPDATE inquiries SET note=? WHERE id=?', r.ok ? who + ' 문자 발송됨' : who + ' 문자 미발송: ' + r.detail, id));
+    const smsText = body.type === 'call' // PC에서 전화 연결을 누른 고객: 매장 정보와 링크를 함께, 바로 전화하도록
+      ? `[창업가이드] ${agent ? '' : '(담당자 없음) '}PC에서 전화 연결을 요청한 고객입니다. 지금 전화해 주세요.\n\n${body.name} ${body.phone}${ld ? `\n\nNo.${ld.id} ${ld.title}\n${site}${BASE}/listing/${ld.id}/` : ''}`
+      : `[창업가이드] ${agent ? '' : '담당자 없는 '}새 ${INQ_LABEL[body.type] || '문자 상담'}: ${body.name} ${body.phone}${ld ? ` / No.${ld.id} ${ld.title}` : ''} / ${String(body.message || '').slice(0, 60)} → ${site}${BASE}/admin/`;
+    if (to) sendSms(to.mobile, smsText, INQ_TITLE).then(r => run('UPDATE inquiries SET note=? WHERE id=?', r.ok ? who + ' 문자 발송됨' : who + ' 문자 미발송: ' + r.detail, id));
     if (agent && boss && boss.id !== agent.id && setting('notifyAdmin')) sendSms(boss.mobile, `[창업가이드] 새 ${INQ_LABEL[body.type] || '문자 상담'} ${body.name} ${body.phone} (담당 ${agent.name})`, INQ_TITLE);
     return json(res, 200, { ok: true, id });
   }

@@ -214,6 +214,16 @@ export function footer() {
     <label class="check"><input type="checkbox" name="agree" required> <span>개인정보 수집·이용에 동의합니다. (상담 목적, 1년 보관) <a href="${u('/privacy/')}" target="_blank">보기</a></span></label>
     <button class="btn btn--red btn--lg btn--block" type="submit">${ICONS.sms}상담 신청 전송</button>
   </form></div><button class="modal__backdrop" type="button" data-modal-close aria-label="닫기"></button></div>
+<div class="modal" id="modal-callback" aria-hidden="true" role="dialog" aria-labelledby="modal-callback-title"><div class="modal__panel glass"><button class="modal__close" type="button" data-modal-close aria-label="닫기">${ICONS.close}</button>
+  <p class="eyebrow">담당자 전화 연결</p><h3 id="modal-callback-title" class="h3" style="margin-bottom:6px">연락처를 남기시면 담당자가 바로 전화드립니다</h3>
+  <p class="muted" style="font-size:.88rem;margin:0 0 12px">PC에서는 바로 통화가 되지 않습니다. 성함과 연락처를 남겨 주시면 이 매장 담당 창업전문가에게 매장 정보와 함께 문자로 전달됩니다.</p>
+  <form class="form" data-form="call"><input type="hidden" name="listingId"><input type="hidden" name="agentId">
+    <p class="form__ctx" data-call-ctx></p>
+    <label>성함 *<input name="name" required maxlength="20" autocomplete="name" placeholder="홍길동"></label>
+    <label>연락처 *<input name="phone" required type="tel" inputmode="tel" autocomplete="tel" placeholder="010-0000-0000"></label>
+    <label class="check"><input type="checkbox" name="agree" required> <span>개인정보 수집·이용에 동의합니다. (상담 목적, 1년 보관) <a href="${u('/privacy/')}" target="_blank">보기</a></span></label>
+    <button class="btn btn--red btn--lg btn--block" type="submit">${ICONS.phone}전화 요청 보내기</button>
+  </form></div><button class="modal__backdrop" type="button" data-modal-close aria-label="닫기"></button></div>
 <div class="modal" id="modal-inquiry" aria-hidden="true" role="dialog" aria-labelledby="modal-inquiry-title"><div class="modal__panel glass"><button class="modal__close" type="button" data-modal-close aria-label="닫기">${ICONS.close}</button>
   <p class="eyebrow">창업 문의</p><h3 id="modal-inquiry-title" class="h3" style="margin-bottom:10px">담당 창업전문가가 연락드립니다</h3>
   <form class="form" data-form="buy">

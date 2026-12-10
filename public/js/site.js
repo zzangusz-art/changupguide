@@ -192,10 +192,15 @@ function initCall() {
     const a = e.target.closest('[data-call]'); if (!a) return;
     const listingId = a.dataset.call; const agentId = a.dataset.agent; const phone = a.dataset.phone; const title = a.dataset.title || document.title;
     const payload = { listingId, agentId, phone, title, url: location.href.split('#')[0], ua: navigator.userAgent, at: new Date().toISOString() };
+    // PC는 tel: 통화가 안 되므로 고객 이름·연락처를 받아 담당자에게 매장 정보와 함께 문자로 (접수 시 /api/inquiries type=call)
+    const f = $('#modal-callback form');
+    if (!/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) && f) {
+      e.preventDefault(); f.listingId.value = listingId || ''; f.agentId.value = agentId || '';
+      $('[data-call-ctx]', f).textContent = listingId ? `문의 매장: No.${listingId} ${a.dataset.title || ''}`.trim() : '';
+      track('open_call_form', { listing_id: listingId || '' }); openModal('modal-callback'); return;
+    }
     store.push('calls', payload, 100);
     beacon('/api/call-events', payload);
-    // 데스크톱에서 tel: 링크가 동작하지 않을 때 번호 안내
-    if (!/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) && phone) { e.preventDefault(); copy(phone); toast(`담당자 번호 ${phone} 를 복사했습니다. 모바일에서는 바로 통화됩니다.`, 'ok', 3500); }
   });
 }
 function copy(t) { try { navigator.clipboard.writeText(t); } catch {} }
