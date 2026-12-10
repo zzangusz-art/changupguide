@@ -24,9 +24,18 @@ export function miscPages(ctx) {
   </form>
   <script>document.querySelectorAll('[data-chips]').forEach(c=>{c.querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>{b.classList.toggle('is-on');c.nextElementSibling.value=[...c.querySelectorAll('.is-on')].map(x=>x.textContent).join(',')}))})</script>`;
 
+  // 창업 문의: 성함·연락처·희망지역·브랜드만 받는 한 화면 양식 (접수 즉시 담당자 문자)
+  const quickForm = `<form class="form" data-form="buy" data-done="${u('/inquiry/done/')}">
+    <div class="row"><label>성함 *<input name="name" required maxlength="20" autocomplete="name" placeholder="홍길동"></label><label>연락처 *<input name="phone" required type="tel" inputmode="tel" autocomplete="tel" placeholder="010-0000-0000"></label></div>
+    <div class="row"><label>희망지역<input name="region" maxlength="40" placeholder="예) 서울 강남구"></label><label>브랜드<input name="brand" maxlength="40" list="brandlist" autocomplete="off" placeholder="예) 메가커피"><datalist id="brandlist">${brands.map(b => `<option value="${esc(b.name)}">`).join('')}</datalist></label></div>
+    <label class="check"><input type="checkbox" name="agree" required> <span>개인정보 수집·이용에 동의합니다. (상담 목적, 1년 보관) <a href="${u('/privacy/')}" target="_blank">보기</a></span></label>
+    <button class="btn btn--red btn--lg btn--block" type="submit">${ICONS.bolt}창업 문의 보내기</button>
+    <p class="muted" style="font-size:.82rem;text-align:center">희망지역과 브랜드는 정하지 않았으면 비워 두셔도 됩니다.</p>
+  </form>`;
+
   out.push({ path: '/inquiry/', priority: 0.8, html: layout({ title: '창업 의뢰 | 지역·브랜드·예산만 알려주세요, 담당 전문가가 매장을 찾아드립니다 — 창업가이드', desc: '원하는 지역·브랜드·예산을 남기면 창업가이드 담당 창업전문가가 조건에 맞는 양도양수 매장을 찾아 연락드립니다. 24시간 접수, 상담 무료.', path: '/inquiry/', active: 'inquiry',
     body: `<div class="wrap">${breadcrumb([{ name: '홈', href: '/' }, { name: '창업 의뢰', href: '/inquiry/' }])}<div class="form-page">
-      <div class="panel"><p class="eyebrow">창업 의뢰</p><h1 class="h2">어떤 매장을 찾으세요?</h1><p style="font-weight:700;margin:8px 0 18px">금액·업종·상권을 차례로 고르면 됩니다. 사이트에 올라오지 않은 매장도 담당자가 함께 찾습니다.</p>${leadForm({ bare: true })}</div>
+      <div class="panel"><p class="eyebrow">창업 의뢰</p><h1 class="h2">어떤 매장을 찾으세요?</h1><p style="font-weight:700;margin:8px 0 18px">성함과 연락처, 희망지역, 브랜드만 남기시면 담당 창업전문가가 연락드립니다. 사이트에 올라오지 않은 매장도 함께 찾습니다.</p>${quickForm}</div>
       <aside><div class="panel" style="position:relative">${starburst('상담 무료', 'red', 8)}<h2 class="h3">접수 후 진행 순서</h2><ul><li>담당 창업전문가 배정 (당일)</li><li>조건에 맞는 매장 3~5건 제안</li><li>매출 자료·임대 조건 확인</li><li>현장 답사 동행</li><li>조건 협의 → 계약 → 인수</li></ul>${SITE.phone ? `<p style="margin-top:14px"><a class="btn btn--ink btn--lg" href="tel:${SITE.phoneTel}">${ICONS.phone}${esc(SITE.phone)} 바로 전화</a></p>` : ''}</div>
       <div class="panel" style="margin-top:16px;background:#fff"><h2 class="h3">왜 양도양수인가요?</h2><p style="font-weight:500">신규 오픈은 인테리어·설비·가맹비가 모두 새로 들어가고 매출은 예측값입니다. 양도양수는 운영 중인 매장의 실제 월매출을 확인한 뒤 창업비용으로 인수하므로, 처음 창업하는 분일수록 리스크가 낮습니다.</p></div></aside>
     </div></div>` }) });

@@ -462,6 +462,7 @@ async function api(req, res, url) {
   if (p === '/inquiries' && m === 'POST') {
     const l = body.listingId ? q1('SELECT data FROM listings WHERE id=?', String(body.listingId)) : null; const ld = l ? JSON.parse(l.data) : null;
     const agentId = body.agentId || (ld && ld.agentId) || '';
+    if (!String(body.message || '').trim()) body.message = [body.region && `희망지역 ${body.region}`, (body.brand || body.brandWish) && `브랜드 ${body.brand || body.brandWish}`].filter(Boolean).map(String).join(' / '); // 짧은 양식은 지역·브랜드를 문자와 문의함 내용으로
     const id = uid('i'); const t = now();
     run('INSERT INTO inquiries(id,type,name,phone,message,listingId,agentId,data,status,note,createdAt,updatedAt) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)', id, body.type || 'sms', String(body.name || '').slice(0, 40), String(body.phone || '').slice(0, 20), String(body.message || '').slice(0, 1000), body.listingId || '', agentId, JSON.stringify(body).slice(0, 4000), 'new', '', t, t);
     const agent = agentId ? q1('SELECT * FROM agents WHERE id=?', agentId) : null;
