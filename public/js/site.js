@@ -53,6 +53,13 @@ export function closeModals() { $$('.modal[aria-hidden="false"]').forEach(m => m
 function initModals() {
   $$('[data-modal-close]').forEach(b => b.addEventListener('click', closeModals));
   $$('[data-modal-open]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); openModal(b.dataset.modalOpen); }));
+  // 창업 문의 링크는 페이지 이동 없이 팝업으로 (새 탭으로 열 때는 원래대로 /inquiry/ 페이지)
+  if ($('#modal-inquiry')) document.addEventListener('click', e => {
+    const a = e.target.closest('a[href]'); if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || a.target === '_blank') return;
+    let url; try { url = new URL(a.href, location.href); } catch { return; }
+    if (url.origin !== location.origin || !/\/inquiry\/$/.test(url.pathname)) return;
+    e.preventDefault(); closeDrawers(); closeModals(); openModal('modal-inquiry');
+  });
 }
 
 // ---------- 히어로 롤링 ----------

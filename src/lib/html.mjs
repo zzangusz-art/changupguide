@@ -213,6 +213,17 @@ export function footer() {
     <label>남길 말씀<div class="chips" data-presets><button type="button">상담 요청합니다</button><button type="button">지금 전화주세요</button><button type="button">금액 조정 가능한가요?</button><button type="button">직접 볼 수 있나요?</button></div><textarea name="message" rows="3" maxlength="500" placeholder="궁금한 점을 적어주세요"></textarea></label>
     <label class="check"><input type="checkbox" name="agree" required> <span>개인정보 수집·이용에 동의합니다. (상담 목적, 1년 보관) <a href="${u('/privacy/')}" target="_blank">보기</a></span></label>
     <button class="btn btn--red btn--lg btn--block" type="submit">${ICONS.sms}상담 신청 전송</button>
+  </form></div><button class="modal__backdrop" type="button" data-modal-close aria-label="닫기"></button></div>
+<div class="modal" id="modal-inquiry" aria-hidden="true" role="dialog" aria-labelledby="modal-inquiry-title"><div class="modal__panel glass"><button class="modal__close" type="button" data-modal-close aria-label="닫기">${ICONS.close}</button>
+  <p class="eyebrow">창업 문의</p><h3 id="modal-inquiry-title" class="h3" style="margin-bottom:10px">담당 창업전문가가 연락드립니다</h3>
+  <form class="form" data-form="buy">
+    <label>성함 *<input name="name" required maxlength="20" autocomplete="name" placeholder="홍길동"></label>
+    <label>연락처 *<input name="phone" required type="tel" inputmode="tel" autocomplete="tel" placeholder="010-0000-0000"></label>
+    <label>희망지역<input name="region" maxlength="40" placeholder="예) 서울 강남구"></label>
+    <label>브랜드<input name="brand" maxlength="40" list="brandlist-m" autocomplete="off" placeholder="예) 메가커피"><datalist id="brandlist-m">${POPULAR_BRANDS.map(b => `<option value="${esc(b)}">`).join('')}</datalist></label>
+    <label class="check"><input type="checkbox" name="agree" required> <span>개인정보 수집·이용에 동의합니다. (상담 목적, 1년 보관) <a href="${u('/privacy/')}" target="_blank">보기</a></span></label>
+    <button class="btn btn--red btn--lg btn--block" type="submit">${ICONS.bolt}창업 문의 보내기</button>
+    <p class="muted" style="font-size:.82rem;text-align:center;margin:0">희망지역과 브랜드는 정하지 않았으면 비워 두셔도 됩니다.</p>
   </form></div><button class="modal__backdrop" type="button" data-modal-close aria-label="닫기"></button></div>`;
 }
 
