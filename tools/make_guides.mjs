@@ -1,7 +1,8 @@
 // 창업 인사이트 자동 발행 — 브랜드별 창업 가이드 · 프랜차이즈/양도양수 키워드 가이드 · 지역별 창업 가이드
 // 숫자는 모두 창업가이드에 실제 등록된 공개 매장(예시 매장 제외)에서 계산합니다. 외부 출처 숫자·추정치는 쓰지 않습니다.
 // usage: node tools/make_guides.mjs [--count 1] [--slot 0|1|2] [--date 2026-11-16]
-//   slot 0 = 브랜드 가이드, 1 = 키워드 가이드, 2 = 지역 가이드 (없으면 다음 순서로 대체)
+//   지금(guide-brands.json mode=local): 집중 브랜드(메가커피·써브웨이·롯데리아)를 구·시 지역별로 발행 — slot 0/1/2 = 첫째/둘째/셋째 브랜드
+//   mode=mix: slot 0 = 브랜드 가이드, 1 = 키워드 가이드, 2 = 지역 가이드 (없으면 다음 순서로 대체)
 //   데이터: CU_DATA_DIR(listings.json, brands.json) · 글 저장: CU_POSTS_DIR
 import fs from 'node:fs';
 import path from 'node:path';
@@ -27,7 +28,7 @@ const existing = fs.readdirSync(DIR).filter(f => f.endsWith('.json')).map(f => {
 const usedKeys = new Set(existing.map(p => p.guideKey).filter(Boolean));
 const enc = s => encodeURIComponent(s);
 const avg = (arr, k) => { const v = arr.map(x => x[k]).filter(n => typeof n === 'number' && n > 0); return v.length ? Math.round(v.reduce((s, n) => s + n, 0) / v.length) : null; };
-const med = (arr, k) => { const v = arr.map(x => x[k]).filter(n => typeof n === 'number' && n > 0).sort((a, b) => a - b); return v.length ? v[Math.floor(v.length / 2)] : null; };
+const med = (arr, k) => { const v = arr.map(x => x[k]).filter(n => typeof n === 'number' && n > 0).sort((a, b) => a - b); const i = v.length >> 1; return v.length ? (v.length % 2 ? v[i] : Math.round((v[i - 1] + v[i]) / 2)) : null; };
 const rng = (arr, k) => { const v = arr.map(x => x[k]).filter(n => typeof n === 'number' && n > 0); return v.length ? [Math.min(...v), Math.max(...v)] : null; };
 // 받침에 맞는 조사: josa('메가커피', '은/는') → '메가커피는'
 const josa = (w, pair) => { const t = String(w); const c = t.charCodeAt(t.length - 1); const has = c >= 0xac00 && c <= 0xd7a3 ? (c - 0xac00) % 28 !== 0 : /[0-9lmnr]$/i.test(t); const [a, b] = pair.split('/'); return t + (has ? a : b); };
@@ -46,7 +47,9 @@ const NOTE = `> 이 글의 숫자는 ${asOf} 창업가이드에 공개된 매장
 
 // ---------- 1) 브랜드별 창업 가이드 ----------
 // 집중 브랜드: src/data/guide-brands.json 순서대로 돌아가며, 브랜드마다 4가지 주제(비용·수익 / 양도양수 / 지역 비교 / 예산별)로 발행
-const FOCUS = (() => { try { return JSON.parse(fs.readFileSync(new URL('../src/data/guide-brands.json', import.meta.url), 'utf-8')).brands || []; } catch { return []; } })();
+const GCFG = (() => { try { return JSON.parse(fs.readFileSync(new URL('../src/data/guide-brands.json', import.meta.url), 'utf-8')); } catch { return {}; } })();
+const LOCAL_MODE = GCFG.mode === 'local' && GCFG.brands?.length;
+const FOCUS = LOCAL_MODE ? GCFG.brands : [...(GCFG.brands || []), ...(GCFG.paused || [])];
 const ALIAS = Object.fromEntries(FOCUS.map(f => [f.slug, f.alias || []]));
 const ANGLES = ['cost', 'transfer', 'region', 'budget'];
 const angleOk = (a, arr) => a === 'region' ? arr.length >= 8 && top(arr, region, 99).filter(([, n]) => n >= 2).length >= 3 : a === 'budget' ? arr.length >= 8 && budgetSpread(arr).length >= 2 : arr.length >= 1;
@@ -308,6 +311,103 @@ function regionGuide() {
     cover: coverOf(arr, coverFor('region', 'img/og/region.jpg')), body };
 }
 
+// ---------- 4) 브랜드 × 지역 창업 가이드 (집중 브랜드) ----------
+// 구·시에 매장이 2곳 이상이면 그 구·시로 한 편, 적은 곳은 권역으로 묶어 한 편. 구·시 3곳 이상(많은 순) → 권역 → 구·시 2곳 순서.
+// 2026-07 인천 서구가 서해구·검단구로 나뉘어 옛 이름은 글 제목으로 쓰지 않는다.
+const OLD_GU = new Set(['인천 서구', '인천 중구', '인천 동구']);
+const ZONES = [
+  ['서울 강남권', '서울', ['강남구', '서초구', '송파구', '강동구']], ['서울 도심권', '서울', ['종로구', '중구', '용산구']],
+  ['서울 동북권', '서울', ['성동구', '광진구', '동대문구', '중랑구', '성북구', '강북구', '도봉구', '노원구']], ['서울 서북권', '서울', ['은평구', '서대문구', '마포구']],
+  ['서울 서남권', '서울', ['양천구', '강서구', '구로구', '금천구', '영등포구', '동작구', '관악구']],
+  ['경기 북부', '경기', ['고양시', '파주시', '의정부시', '양주시', '포천시', '동두천시', '남양주시', '구리시', '가평군', '연천군']],
+  ['경기 서부', '경기', ['김포시', '부천시', '광명시', '시흥시', '안산시']],
+  ['경기 남부', '경기', ['성남시', '하남시', '광주시', '과천시', '안양시', '군포시', '의왕시', '수원시', '용인시', '화성시', '오산시', '평택시', '안성시', '이천시', '여주시', '양평군']],
+  ['인천', '인천', null],
+];
+const gus = arr => new Set(arr.map(l => l.gugun).filter(Boolean)).size;
+function localTargets(slug) {
+  const arr = L.filter(l => l.brandSlug === slug && l.brand && l.sido && l.gugun);
+  const byGu = Object.entries(arr.reduce((m, l) => { (m[region(l)] ||= []).push(l); return m; }, {})).filter(([r]) => !OLD_GU.has(r)).map(([r, a]) => ({ r, sido: a[0].sido, gu: a[0].gugun, a })).sort((x, y) => y.a.length - x.a.length);
+  const zones = ZONES.map(([r, sido, list]) => ({ r, sido, zone: true, a: arr.filter(l => l.sido === sido && (!list || list.includes(l.gugun))) })).filter(z => z.a.length >= 3 && gus(z.a) >= 2).sort((x, y) => y.a.length - x.a.length);
+  return [...byGu.filter(x => x.a.length >= 3), ...zones, ...byGu.filter(x => x.a.length === 2)];
+}
+// 입력 실수로 보이는 숫자(매출이 브랜드 중간값의 3배 초과, 수익이 매출의 절반 초과)는 평균·비교에서 뺀다
+const cleanNums = (arr, ref) => { const m = med(ref, 'sales') || 0; return arr.filter(l => l.sales && l.profit && l.profit <= l.sales * 0.5 && (!m || l.sales <= m * 3)); };
+const hash = t => [...t].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
+const usedCovers = new Set(existing.map(p => p.cover).filter(Boolean));
+function localCover(list, brandArr, k) {
+  const im = a => [...new Set(pickList(a, 99).flatMap(l => l.images?.slice(0, 1) || []))]; const own = im(list), all = im(brandArr);
+  return own.find(x => !usedCovers.has(x)) || all.find(x => !usedCovers.has(x)) || own[hash(k) % (own.length || 1)] || coverFor('brand', 'img/og/brand.jpg');
+}
+function localPost(f, t, key, m) {
+  const slug = f.slug; const name = t.a[0].brand; const { r, sido, gu, zone, a: arr } = t; const n = fmtNum(arr.length); const h = hash(slug + r);
+  const brandArr = L.filter(l => l.brandSlug === slug && l.sido); const sidoArr = brandArr.filter(l => l.sido === sido); const cl = cleanNums(arr, brandArr), clS = cleanNums(sidoArr, brandArr), clB = cleanNums(brandArr, brandArr);
+  const s = avg(cl, 'sales'), p = avg(cl, 'profit'), pm = med(cl, 'premium'), pr = rng(cl, 'premium'); if (!s || !p || !pm) return null;
+  const sS = avg(clS, 'sales'), pS = avg(clS, 'profit'), mS = med(clS, 'premium'); const rate = Math.round(p / s * 1000) / 10;
+  const short = zone ? r : gu; const bare = zone ? r : gu.replace(/(시|군)$/, ''); const when = m ? `${YEAR}년 ${Number(m.slice(5))}월` : YEAR;
+  const findLink = `/listings/?sido=${enc(sido)}${gu ? `&gugun=${enc(gu)}` : ''}&brandSlug=${slug}`;
+  const guList = top(arr, l => l.gugun, 99); const row = (label, a0) => { const a = cleanNums(a0, brandArr); return `| ${label} | ${fmtNum(a0.length)}곳 | ${man(avg(a, 'sales'))} | ${man(avg(a, 'profit'))} | ${won(med(a, 'premium'))} |`; };
+  const HEAD5 = ['| 지역 | 매장 수 | 평균 월매출 | 평균 월수익(세전) | 창업비용 중간값 |', '|---|---|---|---|---|'];
+  const near = top(sidoArr.filter(l => zone ? false : l.gugun !== gu), l => l.gugun, 5).filter(([g]) => !OLD_GU.has(`${sido} ${g}`)); // 같은 시·도 안의 다른 구·시
+  const cheap = [...cl].filter(l => l.premium).sort((x, y) => x.premium - y.premium)[0], best = [...cl].sort((x, y) => y.profit - x.profit)[0], eff = [...cl].sort((x, y) => y.profit / y.sales - x.profit / x.sales)[0];
+  const L1 = l => `[No.${l.id}](/listing/${l.id}/)`; const place = l => [l.gugun, l.dong].filter(Boolean).join(' ');
+  const diff = (v, ref, unit) => { const d = Math.round(v - ref); if (Math.abs(d) < Math.max(1, ref * 0.02)) return '과 거의 같습니다'; return `보다 ${unit(Math.abs(d))} ${d > 0 ? '높습니다' : '낮습니다'}`; };
+  const multi = sidoArr.length > arr.length; const dongs = zone ? [] : top(arr, l => l.dong, 8); const bands = budgetSpread(arr); const b = brandBy[slug] || {};
+  const opener = [
+    `${r}에서 ${name} 매장을 열고 싶을 때 먼저 궁금한 것은 비용과 수익입니다. 창업가이드에 공개된 ${r} ${name} 양도양수 매장 ${n}곳으로 계산하면 창업비용 중간값은 ${won(pm)}, 평균 월매출은 ${man(s)}, 평균 월수익(세전)은 ${man(p)}입니다.`,
+    `${r} ${name} 창업비용은 중간값 기준 ${won(pm)}입니다(임대보증금 별도). 평균 월매출 ${man(s)}에서 세전 ${man(p)}이 남습니다. 창업가이드에 지금 공개된 ${short} 매장 ${n}곳의 숫자를 정리한 결과입니다.`,
+    `지금 ${r}에서 인수할 수 있는 ${name} 매장은 창업가이드 기준 ${n}곳입니다. 평균 월매출 ${man(s)}, 평균 월수익(세전) ${man(p)}, 창업비용 중간값 ${won(pm)}이며 매장별 차이는 아래 표에서 비교할 수 있습니다.`,
+  ][h % 3];
+  const links = existing.filter(x => { const k = String(x.guideKey || '').split(':'); return k[0] === 'local' && k[1] === slug && k[2] !== r && x.status !== 'draft'; }).sort((x, y) => (String(y.guideKey).split(':')[2].startsWith(sido) - String(x.guideKey).split(':')[2].startsWith(sido)) || String(y.date).localeCompare(String(x.date))).slice(0, 3)
+    .concat(['cost', 'transfer'].map(a => existing.find(x => x.guideKey === angleKey(slug, a))).filter(Boolean));
+  const ok = arr.filter(l => cl.includes(l) || !l.sales || !l.profit); const table = [...ok].sort((x, y) => (x.premium || 9e9) - (y.premium || 9e9));
+  // 매장이 많으면 창업비용이 낮은 곳부터 높은 곳까지 고르게 10곳
+  const shown = table.length <= 10 ? table : Array.from({ length: 10 }, (_, i) => table[Math.round(i * (table.length - 1) / 9)]);
+  const cmp = multi ? [`## ${sido} 평균과 비교하면`, ...HEAD5, row(`**${r}**`, arr), row(`[${sido} 전체](${regionLink(sido)})`, sidoArr), row(`[${name} 전체](/brand/${slug}/)`, brandArr), '',
+    sS && pS ? `${r} ${name} 매장의 평균 월매출은 ${sido} 평균(${man(sS)})${diff(s, sS, man)}. 평균 월수익은 ${sido} 평균(${man(pS)})${diff(p, pS, man)}.${mS ? ` 창업비용 중간값은 ${sido} 중간값(${won(mS)})${diff(pm, mS, won)}.` : ''}${arr.length < 5 ? ` 다만 ${short} 매장이 ${n}곳뿐이라 한 매장의 숫자가 평균을 크게 바꿉니다.` : ''}` : null, ''] : [];
+  const byGu = zone ? [`## ${r} 구·시별 ${name} 매장`, ...HEAD5, ...guList.map(([g]) => row(OLD_GU.has(`${sido} ${g}`) ? g : `[${g}](${regionLink(sido, g)})`, arr.filter(l => l.gugun === g))), ''] : [];
+  const picks = cl.length >= 3 ? [`## 조건별로 먼저 볼 ${short} 매장`, cheap ? `- **${cheap === best ? '창업비용이 가장 낮고 월수익은 가장 높은 매장' : '창업비용이 가장 낮은 매장'}**: ${L1(cheap)} ${place(cheap)} — 창업비용 ${won(cheap.premium)}, 월매출 ${man(cheap.sales)}, 월수익 ${man(cheap.profit)}` : null,
+    best && best !== cheap ? `- **월수익이 가장 높은 매장**: ${L1(best)} ${place(best)} — 월수익 ${man(best.profit)}, 월매출 ${man(best.sales)}, 창업비용 ${won(best.premium)}` : null,
+    eff && eff !== best && eff !== cheap && eff.profit / eff.sales * 100 >= rate + 1 ? `- **매출 대비 수익 비율이 가장 높은 매장**: ${L1(eff)} ${place(eff)} — 월매출 ${man(eff.sales)} 중 월수익 ${man(eff.profit)}(약 ${Math.round(eff.profit / eff.sales * 1000) / 10}%)` : null, ''] : [];
+  const dongSec = dongs.length >= 3 ? [`## ${short} 안에서는 어느 동에 있나`, '매장 정보에 동까지 등록된 매장만 세었습니다. 나머지 매장의 위치는 상담 때 안내합니다.', ...dongs.map(([d, k]) => `- ${d}: ${k}곳`), ''] : [];
+  const bandSec = bands.length >= 2 && arr.length >= 4 ? [`## 예산별로 고를 수 있는 매장`, '| 창업비용 | 매장 수 | 평균 월매출 | 평균 월수익(세전) |', '|---|---|---|---|', ...bands.map(([bd]) => { const a0 = arr.filter(l => l.premium >= bd.min && l.premium < bd.max), a = cleanNums(a0, brandArr); return `| [${bd.name}](/budget/${bd.slug}/) | ${fmtNum(a0.length)}곳 | ${man(avg(a, 'sales'))} | ${man(avg(a, 'profit'))} |`; }), ''] : [];
+  const nearSec = near.length >= 2 ? [`## ${sido}의 다른 지역 ${name} 매장`, `${short} 매장이 예산과 맞지 않으면 같은 ${sido} 안에서 범위를 넓혀 볼 수 있습니다.`, '', ...HEAD5, ...near.map(([g]) => row(`[${sido} ${g}](${regionLink(sido, g)})`, sidoArr.filter(l => l.gugun === g))), ''] : [];
+  const exp = expenseTable(name, b, s);
+  const body = [opener, '', `## ${r} ${name} 창업비용과 수익`, '| 항목 | 내용 |', '|---|---|', `| 공개 매장 수 | ${n}곳 |`, `| 평균 월매출 | ${man(s)} |`, `| 평균 월수익 (세전) | ${man(p)} |`, `| 매출 대비 수익 비율 | 약 ${rate}% |`, `| 창업비용 중간값 | ${won(pm)} |`, pr && pr[0] !== pr[1] ? `| 창업비용 범위 | ${won(pr[0])} ~ ${won(pr[1])} |` : null, '',
+    ...byGu, ...(h % 2 ? [...cmp, ...picks, ...bandSec] : [...picks, ...bandSec, ...cmp]),
+    `## ${r} ${name} 매장 비교`, table.length > 10 ? `공개된 ${n}곳 중 창업비용이 낮은 곳부터 높은 곳까지 고르게 10곳을 골랐습니다.` : '창업비용이 낮은 순서입니다.', '', '| 매장 | 위치 | 월매출 | 월수익(세전) | 창업비용 |', '|---|---|---|---|---|', ...shown.map(l => `| ${L1(l)} | ${place(l)} | ${man(l.sales)} | ${man(l.profit)} | ${won(l.premium)} |`), '', `[${zone ? sido : r} ${name} 매장 모두 보기](${findLink})`, '',
+    ...dongSec, exp ? exp.replace('| 월비용(세전) |', '| 월세 등 월비용 |') : null,
+    `## ${r}에서 ${name} 매장을 볼 때 확인할 것`, ...(f.check || []).map(x => `- ${x}`), '- 임대차 계약의 남은 기간과 보증금·월세, 건물주 동의', `- ${name} 본사의 양수 승인 절차와 비용, 가맹 계약 잔여 기간`, '- 최근 6개월 이상의 POS·카드 매출과 부가세 신고 금액이 맞는지', '',
+    ...nearSec, ...(links.length ? [`## 함께 보면 좋은 ${name} 글`, ...links.map(x => `- [${x.title}](/blog/${x.slug}/)`), ''] : []), NOTE, '',
+    `## ${short} ${name} 매장 상담`, `원하는 예산과 운영 방식을 남겨 주시면 ${short} ${name} 매장 중 조건에 맞는 곳을 추려 담당 창업전문가가 연락드립니다. [창업 의뢰 남기기](/inquiry/) · [${name} 매장 전체 보기](/brand/${slug}/)`,
+  ].filter(x => x != null).join('\n');
+  const title = zone ? `${r} ${name} 창업 비용·수익 — ${guList.slice(0, 4).map(([g]) => g.length > 2 ? g.replace(/(구|시|군)$/, '') : g).join('·')}${guList.length > 4 ? ' 등' : ''} 매장 ${n}곳 비교 (${when})`
+    : [`${r} ${name} 창업 비용·수익 — 양도양수 매장 ${n}곳 비교 (${when})`, `${r} ${name} 창업비용과 월수익 — 양도양수 매장 ${n}곳 비교 (${when})`, `${r} ${name} 양도양수 매장 ${n}곳 — 월매출·월수익·창업비용 (${when})`][h % 3];
+  return { key, category: '브랜드·지역 창업 가이드', title,
+    desc: `${r} ${name} 창업비용 중간값 ${won(pm)}(보증금 별도), 평균 월매출 ${man(s)}, 월수익 ${man(p)}. 창업가이드에 공개된 ${short} 양도양수 매장 ${n}곳을 비교했습니다.`,
+    keywords: [...new Set([`${r} ${name} 창업`, `${short} ${name} 창업`, `${bare} ${name} 창업`, `${short} ${name} 양도양수`, `${short} ${name} 매매`, `${bare} ${name} 창업비용`, ...(zone ? guList.slice(0, 4).map(([g]) => `${g} ${name} 창업`) : []), ...(ALIAS[slug] || []).map(x => `${short} ${x} 창업`)])],
+    summary: [`${r} ${name} 공개 매장 ${n}곳 (${asOf})`, `창업비용 중간값 ${won(pm)} (임대보증금 별도)`, `평균 월매출 ${man(s)} · 평균 월수익(세전) ${man(p)}`, multi && pS ? `${sido} ${name} 평균 월수익 ${man(pS)}과 비교` : null].filter(Boolean),
+    faq: [
+      { q: `${r} ${name} 창업 비용은 얼마인가요?`, a: `창업가이드에 공개된 ${r} ${name} 매장 ${n}곳 기준 창업비용 중간값은 ${won(pm)}입니다${pr && pr[0] !== pr[1] ? `(${won(pr[0])}~${won(pr[1])})` : ''}. 임대보증금은 별도이며 매장마다 다릅니다.` },
+      { q: `${r} ${name} 매장의 월수익은 얼마인가요?`, a: `${asOf} 평균 월매출 ${man(s)}, 평균 월수익 ${man(p)}(세전)입니다. 점주 본인의 인건비는 지출에 포함되지 않은 금액이므로 직접 근무하는지에 따라 실제로 남는 금액이 달라집니다.` },
+      cheap && cl.length >= 3 ? { q: `${short}에서 창업비용이 가장 낮은 ${name} 매장은 어디인가요?`, a: `${asOf} 매장번호 ${cheap.id}(${place(cheap)})로 창업비용 ${won(cheap.premium)}, 월매출 ${man(cheap.sales)}, 월수익 ${man(cheap.profit)}입니다. 거래가 끝나면 달라질 수 있습니다.` } : null,
+      { q: `${short} ${name} 매장을 인수하려면 어떤 절차가 필요한가요?`, a: `매출 자료 확인과 현장 답사 뒤 양도인과 조건을 협의하고, 양도양수 계약과 임대차 승계를 진행합니다. 이후 ${name} 본사의 양수 승인 절차(교육 등)를 거쳐 인수인계합니다.` },
+    ].filter(Boolean),
+    relatedIds: [...new Set([cheap, best, ...pickList(ok, 4)].filter(Boolean).map(l => l.id))].slice(0, 4),
+    cover: localCover(arr, brandArr, key), body };
+}
+function localGuide(start) {
+  const month = DATE.slice(0, 7); const order = FOCUS.map((_, i) => FOCUS[(start + i) % FOCUS.length]); const days = d => d ? (Date.parse(DATE) - Date.parse(d)) / 864e5 : 999;
+  const lastOf = base => existing.filter(x => x.guideKey === base || String(x.guideKey || '').startsWith(base + ':20')).map(x => String(x.date || '').slice(0, 10)).sort().pop() || '';
+  // 1) 이 시간대 브랜드의 안 쓴 지역 → 2) 다른 집중 브랜드의 안 쓴 지역 → 3) 4주 지난 지역(매장 3곳 이상)을 새 숫자로, 제목에 'n월' 표기
+  for (const m of [null, month]) for (const f of order) for (const t of localTargets(f.slug)) {
+    const baseKey = `local:${f.slug}:${t.r}`; const key = m ? `${baseKey}:${m}` : baseKey; if (usedKeys.has(key)) continue;
+    if (m && (t.a.length < 3 || days(lastOf(baseKey)) < 28)) continue;
+    const post = localPost(f, t, key, m); if (post) { usedCovers.add(post.cover); return post; }
+  }
+  return null;
+}
+
 // ---------- 발행 ----------
 const MAKERS = [brandGuide, kwGuide, regionGuide];
 const out = [];
@@ -315,13 +415,14 @@ const slots = [9, 13, 18]; // 발행 시각(KST)
 for (let i = 0; i < COUNT; i++) {
   const start = SLOT != null ? Number(SLOT) + i : (existing.filter(p => p.generator === 'guide-v1').length + i);
   let post = null;
-  for (let k = 0; k < MAKERS.length && !post; k++) post = MAKERS[(start + k) % MAKERS.length]();
+  if (LOCAL_MODE) post = localGuide(start % FOCUS.length);
+  else for (let k = 0; k < MAKERS.length && !post; k++) post = MAKERS[(start + k) % MAKERS.length]();
   if (!post) { console.log('발행할 새 주제가 없습니다.'); break; }
   usedKeys.add(post.key);
   const hour = slots[(SLOT != null ? Number(SLOT) : i) % 3];
   const date = args.includes('--now') ? new Date(Date.now() + 9 * 3600e3 - i * 20 * 60e3).toISOString().slice(0, 19) + '+09:00' : `${DATE}T${String(hour).padStart(2, '0')}:${String(5 + i).padStart(2, '0')}:00+09:00`;
   const slug = `${DATE}-${post.key.replace(/[:/\s]+/g, '-').replace(/[^\w가-힣-]/g, '')}`.slice(0, 80);
-  const doc = { slug, title: post.title, desc: post.desc, date, category: post.category, author: `${SITE.name} 편집팀`, keywords: post.keywords, cover: post.cover, summary: post.summary, faq: post.faq, body: post.body, status: 'published', generator: 'guide-v1', guideKey: post.key };
+  const doc = { slug, title: post.title, desc: post.desc, date, category: post.category, author: `${SITE.name} 편집팀`, keywords: post.keywords, cover: post.cover, ...(post.relatedIds?.length ? { relatedIds: post.relatedIds } : {}), summary: post.summary, faq: post.faq, body: post.body, status: 'published', generator: 'guide-v1', guideKey: post.key };
   fs.writeFileSync(path.join(DIR, `${slug}.json`), JSON.stringify(doc, null, 1)); out.push(slug);
   console.log('발행:', post.category, '|', post.title);
 }

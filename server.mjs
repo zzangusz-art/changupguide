@@ -255,7 +255,7 @@ function migrateGuideCovers() {
   } catch (e) { console.log('[migrate] covers skip', e.message); }
 }
 
-// ---------- 창업 인사이트 자동 발행: 하루 3편 (KST 09:05 브랜드 · 13:05 프랜차이즈 키워드 · 18:05 지역), 처음 한 번 6편 ----------
+// ---------- 창업 인사이트 자동 발행: 하루 3편 (KST 09:05 메가커피 · 13:05 써브웨이 · 18:05 롯데리아, 구·시 지역별 — src/data/guide-brands.json), 처음 한 번 6편 ----------
 // 운영(Railway)에서만 동작. 로컬에서 시험하려면 AUTO_POSTS=1
 let guideBusy = false;
 function runGuides(args, why) {

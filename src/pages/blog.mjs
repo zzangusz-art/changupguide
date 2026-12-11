@@ -39,7 +39,7 @@ export function blogPages(ctx) {
       <div class="chips" style="margin-bottom:22px"><a class="chip ${!crumbName ? 'is-on' : ''}" href="${u('/blog/')}">전체 ${posts.length}</a>${cats.map(c => `<a class="chip ${crumbName === c ? 'is-on' : ''}" href="${u(`/blog/category/${encodeURIComponent(c)}/`)}">${esc(c)} ${posts.filter(p => p.category === c).length}</a>`).join('')}</div>
       ${items.length ? `<div class="post-grid">${items.map(p => `<a class="post-card reveal" href="${u(`/blog/${p.slug}/`)}"><div class="post-card__cover">${p.cover ? img(p.cover, p.title, { w: 600, h: 338 }) : ILLO.shop}</div><div class="post-card__body">${p.category ? badge(p.category, 'yellow') : ''}<h3>${esc(p.title)}</h3><p class="muted" style="font-size:.9rem">${esc(p.desc)}</p><div class="post-card__meta"><span>${esc(fmtDate(p.date))}</span><span>·</span><span>${esc(p.author || '창업가이드 편집팀')}</span></div></div></a>`).join('')}</div>` : '<p class="results__empty">첫 글을 준비 중입니다.</p>'}
     </section></div>${ctaBand({ title: '글에서 본 매장, 담당자에게 바로 물어보세요' })}` }) });
-  out.push(list(posts, '/blog/', `창업 인사이트 | 지역·브랜드·예산으로 읽는 창업 매장 분석 — 창업가이드`, '매일 3편. 인천 메가커피, 강남 카페, 송파 치킨집처럼 지역·브랜드·예산 기준으로 실제 양도양수 매장의 월매출·월수익·창업비용을 분석합니다.', '창업 <span class="hl">인사이트</span>'));
+  out.push(list(posts, '/blog/', `창업 인사이트 | 지역·브랜드·예산으로 읽는 창업 매장 분석 — 창업가이드`, '매일 3편. 송파구 메가커피, 강남구 써브웨이, 수원시 롯데리아처럼 지역·브랜드·예산 기준으로 실제 양도양수 매장의 월매출·월수익·창업비용을 분석합니다.', '창업 <span class="hl">인사이트</span>'));
   for (const c of cats) out.push(list(posts.filter(p => p.category === c), `/blog/category/${encodeURIComponent(c)}/`, `${c} | 창업 인사이트 — 창업가이드`, `${c} 관련 창업 분석 글 모음.`, `${esc(c)}`, c));
 
   for (const [i, p] of posts.entries()) {
