@@ -139,9 +139,9 @@ export function breadcrumb(items) {
   return `<nav class="crumb" aria-label="현재 위치"><ol>${items.map((it, i) => `<li>${i < items.length - 1 ? `<a href="${u(it.href)}">${esc(it.name)}</a>` : `<span aria-current="page">${esc(it.name)}</span>`}</li>`).join('')}</ol></nav>${jsonld(ld)}`;
 }
 
-export function faqBlock(items, { title = '자주 묻는 질문', id = 'faq' } = {}) {
+export function faqBlock(items, { title = '자주 묻는 질문', id = 'faq', qPrefix = '' } = {}) {
   const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: items.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) };
-  return `<section class="faq" id="${id}"><h2 class="h2">${esc(title)}</h2><div class="accordion">${items.map((f, i) => `<details class="acc" ${i === 0 ? 'open' : ''}><summary><h3>${esc(f.q)}</h3>${ICONS.chevron}</summary><div class="acc__body"><p>${esc(f.a)}</p></div></details>`).join('')}</div>${jsonld(ld)}</section>`;
+  return `<section class="faq" id="${id}"><h2 class="h2">${esc(title)}</h2><div class="accordion">${items.map((f, i) => `<details class="acc" ${i === 0 ? 'open' : ''}><summary><h3>${esc(qPrefix + f.q)}</h3>${ICONS.chevron}</summary><div class="acc__body"><p>${esc(f.a)}</p></div></details>`).join('')}</div>${jsonld(ld)}</section>`;
 }
 
 export function ctaBand({ title = '원하는 매장이 없다면 창업 의뢰를 남기세요', sub = '지역·업종·예산을 알려주시면 담당 창업전문가가 조건에 맞는 매장을 찾아 연락드립니다.' } = {}) {
