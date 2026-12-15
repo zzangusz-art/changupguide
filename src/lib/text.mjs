@@ -238,6 +238,20 @@ export function indexEntry(l) {
   };
 }
 
+// 매장 목록을 무작위로 섞되, 같은 브랜드·같은 구·시가 연달아 붙지 않게 골고루 펼친다 (seed가 같으면 같은 순서)
+export function mixOrder(arr, seed = Date.now(), ka = x => x.brandSlug ?? x.bs ?? '', kb = x => (x.sido ?? x.s ?? '') + (x.gugun ?? x.g ?? '')) {
+  let s = (Number(seed) >>> 0) || 1;
+  const rnd = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const rest = [...arr]; for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+  // 브랜드마다 매장을 목록 전체에 일정한 간격으로 흩어 놓고(약간의 흔들림), 그래도 붙은 같은 브랜드·같은 구·시는 가까운 뒤 매장과 바꾼다
+  const groups = new Map(); for (const x of rest) { const k = ka(x); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(x); }
+  const keyed = []; for (const g of groups.values()) { const c = g.length, off = rnd(); g.forEach((x, j) => keyed.push([(j + off + (rnd() - 0.5) * 0.6) / c, x])); }
+  const out = keyed.sort((p, q) => p[0] - q[0]).map(e => e[1]);
+  const bad = (i, x) => i > 0 && (ka(x) === ka(out[i - 1]) || kb(x) === kb(out[i - 1]));
+  for (let i = 1; i < out.length; i++) if (bad(i, out[i])) { for (let j = i + 1; j < Math.min(out.length, i + 12); j++) if (!bad(i, out[j])) { const [x] = out.splice(j, 1); out.splice(i, 0, x); break; } }
+  return out;
+}
+
 // 인덱스 검색: AND 매칭 + 인식된 엔티티 우선 정렬
 export function searchIndex(index, q, opts = {}) {
   const p = parseQuery(q);
@@ -265,7 +279,8 @@ export function searchIndex(index, q, opts = {}) {
     return true;
   });
   const score = e => (p.brands.some(b => e.bs === b.slug) ? 4 : 0) + (p.regions.some(r => r.gugun && e.g === r.gugun) ? 3 : 0) + (p.regions.some(r => e.s === r.sido) ? 1 : 0) + (e.img ? 0.5 : 0);
-  if (sort === 'recent') out.sort((a, b) => score(b) - score(a) || String(b.d).localeCompare(String(a.d)) || Number(b.id) - Number(a.id));
+  if (sort === 'mix') out.sort((a, b) => score(b) - score(a)); // 기본: 무작위로 섞인 인덱스 순서를 유지(검색어와 맞는 매장·사진 있는 매장 먼저)
+  else if (sort === 'recent') out.sort((a, b) => score(b) - score(a) || String(b.d).localeCompare(String(a.d)) || Number(b.id) - Number(a.id));
   else if (sort === 'profit') out.sort((a, b) => (b.profit || 0) - (a.profit || 0));
   else if (sort === 'sales') out.sort((a, b) => (b.sales || 0) - (a.sales || 0));
   else if (sort === 'premium-asc') out.sort((a, b) => (a.premium ?? 1e12) - (b.premium ?? 1e12));

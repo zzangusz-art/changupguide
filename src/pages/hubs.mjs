@@ -133,7 +133,7 @@ export function hubPages(ctx) {
     extraHead: `<script id="search-meta" type="application/json">${JSON.stringify(meta).replace(/</g, '\\u003c')}</script>`,
     body: `<div class="wrap">${breadcrumb([{ name: '홈', href: '/' }, { name: '매장 검색', href: '/listings/' }])}
       <div class="search-layout"><aside class="filters glass" id="filters" aria-label="검색 필터"></aside>
-      <section><div class="results__head"><h1>창업 매장 <span class="hl">검색</span> <small class="muted" style="font-size:.9rem">총 <b id="resultCount">${listings.length}</b>건</small></h1><label>정렬 <select id="sort"><option value="recent">최신순</option><option value="profit">월수익 높은순</option><option value="sales">월매출 높은순</option><option value="premium-asc">창업비용 낮은순</option><option value="premium-desc">창업비용 높은순</option></select></label></div>
+      <section><div class="results__head"><h1>창업 매장 <span class="hl">검색</span> <small class="muted" style="font-size:.9rem">총 <b id="resultCount">${listings.length}</b>건</small></h1><label>정렬 <select id="sort"><option value="mix">추천순</option><option value="recent">최신 등록순</option><option value="profit">월수익 높은순</option><option value="sales">월매출 높은순</option><option value="premium-asc">창업비용 낮은순</option><option value="premium-desc">창업비용 높은순</option></select></label></div>
       <div class="results__parsed" id="parsed"></div>
       <div class="grid grid--4" id="results">${skeletonCards(8)}</div><nav class="pager" id="pager" aria-label="페이지"></nav>
       <noscript><div class="grid grid--4">${listings.slice(0, 24).map(l => listingCard(l)).join('')}</div></noscript></section></div>
@@ -192,7 +192,7 @@ export function hubPages(ctx) {
         ${vizPanel('매장 많은 구·시 TOP 15', hBars(Object.entries(byGugun).sort((a, b) => b[1].length - a[1].length).slice(0, 15).map(([k, a]) => ({ label: k.replace('/', ' '), value: a.length, href: u(`/region/${encodeURIComponent(k.split('/')[0])}/${encodeURIComponent(k.split('/')[1])}/`) })), { top: 15, labelW: 120 }), { wide: true })}
         ${vizPanel('시도별 창업비용 구간 분포', dataTable([{ key: 'name', label: '지역', fmt: (v, r) => `<a href="${r.href}">${esc(v)}</a>` }, ...BUDGETS.map(b => ({ key: b.slug, label: budgetShort(b), align: 'right', fmt: v => v ? `${v}건` : '-' }))], sidosWith.map(sd => ({ name: sd, href: u(`/region/${encodeURIComponent(sd)}/`), ...Object.fromEntries(BUDGETS.map(b => [b.slug, bySido[sd].filter(l => l.premium && l.premium >= b.min && l.premium < b.max).length])) }))), { wide: true, note: '창업비용(임대보증금 제외) 구간별 매장 수' })}
       </div>
-      <div class="sec__head" style="margin-top:34px"><h2 class="h2">지역별 최신 매장</h2><a class="more" href="${u('/listings/')}">전체 매장 ${ICONS.arrow}</a></div>
+      <div class="sec__head" style="margin-top:34px"><h2 class="h2">지역별 창업 매장</h2><a class="more" href="${u('/listings/')}">전체 매장 ${ICONS.arrow}</a></div>
       <div class="grid grid--4">${listings.slice(0, 8).map((l, i) => listingCard(l, { eager: i < 4 })).join('')}</div>
     <div class="hub-lead">${leadForm({ title: '원하는 상권을 알려주시면 매장을 찾아드립니다' })}</div></section></div>${ctaBand()}` }) });
   for (const s of SIDO_ORDER.filter(s => bySido[s])) {

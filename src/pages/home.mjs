@@ -158,6 +158,6 @@ export function homePage(ctx) {
   const recent = `<section class="sec sec--tight"><div class="wrap"><span class="eyebrow">최근 본 매장</span><div class="chips" data-recent></div></div></section>`;
 
   const body = hero + finder + hooks + best + themeSec + picksSec + catSecs + leadSec + regionSec + brandSec + statsSec + process + agentSec + blogSec + recent + ctaBand() + `<section class="sec"><div class="wrap">${faqBlock(FAQ)}</div></section>` + noticeSec;
-  const ld = [{ '@context': 'https://schema.org', '@type': 'ItemList', name: '최신 창업 매장', itemListElement: latest.map((l, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(`/listing/${l.id}/`), name: l.title })) }];
+  const ld = [{ '@context': 'https://schema.org', '@type': 'ItemList', name: '창업 매장', itemListElement: latest.map((l, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(`/listing/${l.id}/`), name: l.title })) }];
   return layout({ title: SEO.homeTitle, desc: SEO.homeDesc, path: '/', body, active: 'home', ld, keywords: SEO.keywords, bodyClass: 'is-home' });
 }

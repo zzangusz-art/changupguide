@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { SITE, CATEGORIES, THEMES, BUDGETS, SIDO_ORDER, KEYWORD_PAGES, FAQ, PRICE_NOTICE } from './src/data.mjs';
-import { indexEntry, canon, BRAND_LIST, isoDate, makeDesc } from './src/lib/text.mjs';
+import { indexEntry, canon, BRAND_LIST, isoDate, makeDesc, mixOrder } from './src/lib/text.mjs';
 import { abs, u, FLAGS } from './src/lib/html.mjs';
 import { homePage } from './src/pages/home.mjs';
 import { photoFirst } from './src/lib/picks.mjs';
@@ -38,7 +38,7 @@ for (const l of listingsActive) if (l.duplicateOf) l.canonicalId = l.duplicateOf
 // 광고·로고·증명사진 이미지는 뒤로 보내고, 실사가 있는 매장을 먼저 노출
 const GRAPHICS = new Set(JSON.parse(fs.readFileSync(new URL('./src/data/photo-graphics.json', import.meta.url), 'utf-8')));
 for (const l of listingsActive) { const im = l.images || []; const real = im.filter(x => !GRAPHICS.has(x)); l.images = [...real, ...im.filter(x => GRAPHICS.has(x))]; l.noPhoto = !real.length; }
-const listings = photoFirst(listingsActive.filter(l => !l.canonicalId)); // 목록·허브·검색은 대표 매장만
+const listings = photoFirst(mixOrder(listingsActive.filter(l => !l.canonicalId))); // 목록·허브·검색은 대표 매장만, 빌드마다 무작위로 골고루(등록 순서대로 몰리지 않게)
 const duplicates = listingsActive.length - listings.length;
 const posts = loadPosts();
 
@@ -116,6 +116,8 @@ fs.writeFileSync(path.join(DIST, 'login/index.html'), `<!doctype html><meta char
 fs.mkdirSync(path.join(DIST, 'js/lib'), { recursive: true });
 fs.copyFileSync('src/lib/text.mjs', path.join(DIST, 'js/lib/text.mjs'));
 fs.copyFileSync('src/data.mjs', path.join(DIST, 'js/data.mjs'));
+// 검색 스크립트가 불러오는 모듈도 배포마다 새로 받도록 버전 부여
+{ const v = Date.now().toString(36); const f = path.join(DIST, 'js/search.js'); if (fs.existsSync(f)) fs.writeFileSync(f, fs.readFileSync(f, 'utf-8').replace("from './lib/text.mjs'", `from './lib/text.mjs?v=${v}'`).replace("from './data.mjs'", `from './data.mjs?v=${v}'`)); }
 // 관리자 데모 시드 (서버 없이 미리보기)
 fs.mkdirSync(path.join(DIST, 'admin/seed'), { recursive: true });
 fs.writeFileSync(path.join(DIST, 'admin/seed/listings.json'), JSON.stringify(listingsAll));

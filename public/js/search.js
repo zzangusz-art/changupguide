@@ -1,11 +1,11 @@
 // 매장 검색 페이지 — search-index.json을 받아 브라우저에서 필터·정렬·페이지네이션
-import { searchIndex, fmtWon, fmtMan, phoneTel } from './lib/text.mjs';
+import { searchIndex, fmtWon, fmtMan, phoneTel, mixOrder } from './lib/text.mjs';
 import { CATEGORIES, THEMES, BUDGETS } from './data.mjs';
 const CU = window.CU || { base: '' };
 const $ = (s, r = document) => r.querySelector(s); const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const PAGE = 24;
-const state = { q: '', sido: '', gugun: '', brandSlug: '', code: '', kind: '', theme: '', budget: '', sort: 'recent', page: 1, minProfit: 0 };
+const state = { q: '', sido: '', gugun: '', brandSlug: '', code: '', kind: '', theme: '', budget: '', sort: 'mix', page: 1, minProfit: 0 };
 let INDEX = null;
 const META = JSON.parse($('#search-meta').textContent); // {regions:{sido:[gugun...]}, brands:[{name,slug,n}]}
 
@@ -15,7 +15,7 @@ function readUrl() {
 }
 function writeUrl() {
   const p = new URLSearchParams();
-  for (const [k, v] of Object.entries(state)) if (v && !(k === 'page' && v === 1) && !(k === 'sort' && v === 'recent')) p.set(k, v);
+  for (const [k, v] of Object.entries(state)) if (v && !(k === 'page' && v === 1) && !(k === 'sort' && v === 'mix')) p.set(k, v);
   history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : ''));
 }
 const ICON_PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>';
@@ -58,7 +58,7 @@ function renderFilters() {
   $('[data-f="minProfit"]', f).addEventListener('change', () => { state.page = 1; run(); });
   $('[data-fq]', f).addEventListener('submit', e => { e.preventDefault(); state.q = e.target.q.value.trim(); state.page = 1; run(); });
   $('[data-apply]', f).addEventListener('click', () => { f.classList.remove('is-open'); run(); });
-  $('[data-reset]', f).addEventListener('click', () => { Object.assign(state, { q: '', sido: '', gugun: '', brandSlug: '', code: '', kind: '', theme: '', budget: '', sort: 'recent', page: 1, minProfit: 0 }); renderFilters(); run(); });
+  $('[data-reset]', f).addEventListener('click', () => { Object.assign(state, { q: '', sido: '', gugun: '', brandSlug: '', code: '', kind: '', theme: '', budget: '', sort: 'mix', page: 1, minProfit: 0 }); renderFilters(); run(); });
 }
 
 function run() {
@@ -99,6 +99,9 @@ async function init() {
   $('#sort').addEventListener('change', e => { state.sort = e.target.value; state.page = 1; run(); });
   try {
     const r = await fetch(`${CU.base}/search-index.json`); INDEX = await r.json();
+    // 추천순: 방문(탭)마다 무작위로 골고루 섞고, 같은 탭에서는 페이지를 넘겨도 순서 유지
+    let seed = 0; try { seed = Number(sessionStorage.getItem('cuMix')) || 0; if (!seed) { seed = Math.floor(Math.random() * 2 ** 31) + 1; sessionStorage.setItem('cuMix', String(seed)); } } catch { seed = Math.floor(Math.random() * 2 ** 31) + 1; }
+    INDEX = mixOrder(INDEX, seed);
   } catch { $('#results').innerHTML = '<p class="results__empty">검색 데이터를 불러오지 못했습니다. 새로고침해 주세요.</p>'; return; }
   run();
 }
