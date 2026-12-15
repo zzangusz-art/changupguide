@@ -65,7 +65,7 @@ export function homePage(ctx) {
   const best = `<section class="sec sec--tight"><div class="wrap"><div class="sec__head"><div><span class="eyebrow">업종별</span><h2 class="h2"><span class="hl">업종별</span> 베스트 창업</h2></div><a class="more" href="${u('/listings/')}">전체 매장 ${ICONS.arrow}</a></div>
     <div class="tabs tabs--icons" data-tabs>
       <div class="tabs__nav" role="tablist">${bestTabs.map((t, i) => `<button class="tabs__tab" role="tab" aria-selected="${i === 0}" aria-controls="best-${i}" id="best-tab-${i}" type="button">${ILLO[t.icon]}<span>${esc(t.name)}</span><small>${t.items.length}</small></button>`).join('')}</div>
-      <div class="tabs__panels">${bestTabs.map((t, i) => `<div class="tabs__panel" role="tabpanel" id="best-${i}" aria-labelledby="best-tab-${i}" ${i ? 'hidden' : ''}>${rail(t.items.slice(0, 10).map(l => listingCard(l)))}</div>`).join('')}<div class="tabs__skeleton grid grid--4" hidden>${skeletonCards(4)}</div></div>
+      <div class="tabs__panels">${bestTabs.map((t, i) => `<div class="tabs__panel" role="tabpanel" id="best-${i}" aria-labelledby="best-tab-${i}" ${i ? 'hidden' : ''}>${rail(t.items.slice(0, 30).map(l => listingCard(l)), { shuffle: 10 })}</div>`).join('')}<div class="tabs__skeleton grid grid--4" hidden>${skeletonCards(4)}</div></div>
     </div></div></section>`;
 
   // ---------- 테마별 창업 (배너 + 탭) ----------

@@ -107,6 +107,12 @@ function initTabs() {
 // ---------- 한 줄 롤링 카드 ----------
 function initRails() {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // 업종별 베스트 등: 후보 카드를 방문할 때마다 무작위로 섞어 앞의 N장만 남김
+  $$('[data-shuffle]').forEach(r => {
+    const t = $('.rail__track', r); const n = Number(r.dataset.shuffle) || 10; if (!t) return;
+    const items = [...t.children]; for (let i = items.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [items[i], items[j]] = [items[j], items[i]]; }
+    items.forEach((el, i) => { if (i < n) t.appendChild(el); else t.removeChild(el); });
+  });
   $$('[data-rail]').forEach(r => {
     const t = $('.rail__track', r); let hold = false, busy = false;
     const step = () => { const it = t.children[0]; return it ? it.getBoundingClientRect().width + (parseFloat(getComputedStyle(t).columnGap) || 16) : 300; };

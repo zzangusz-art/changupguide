@@ -126,8 +126,9 @@ export function brandLogoImg(slug, name, { h = 34, cls = 'brand-logo' } = {}) {
 }
 
 // 한 줄 롤링 카드 (스와이프 + 자동 이동)
-export function rail(cards, { cols = 4, auto = 3500, cls = '' } = {}) {
-  return `<div class="rail rail--${cols} ${cls}" data-rail ${auto ? `data-auto="${auto}"` : ''}><div class="rail__track" tabindex="0">${cards.map(c => `<div class="rail__item">${c}</div>`).join('')}</div><button type="button" class="rail__arrow rail__arrow--prev" data-rail-prev aria-label="이전 매장">${ICONS.arrow}</button><button type="button" class="rail__arrow rail__arrow--next" data-rail-next aria-label="다음 매장">${ICONS.arrow}</button></div>`;
+// shuffle: 숫자를 주면 방문할 때마다 카드 순서를 무작위로 섞어 그 수만큼만 보여 준다(public/js/site.js)
+export function rail(cards, { cols = 4, auto = 3500, cls = '', shuffle = 0 } = {}) {
+  return `<div class="rail rail--${cols} ${cls}" data-rail ${auto ? `data-auto="${auto}"` : ''}${shuffle ? ` data-shuffle="${shuffle}"` : ''}><div class="rail__track" tabindex="0">${cards.map(c => `<div class="rail__item">${c}</div>`).join('')}</div><button type="button" class="rail__arrow rail__arrow--prev" data-rail-prev aria-label="이전 매장">${ICONS.arrow}</button><button type="button" class="rail__arrow rail__arrow--next" data-rail-next aria-label="다음 매장">${ICONS.arrow}</button></div>`;
 }
 
 export function skeletonCards(n = 6) {
