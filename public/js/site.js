@@ -287,7 +287,7 @@ function initSeq() {
 
 // ---------- 히어로 2~9번 배경은 첫 화면 이후 지연 적용 ----------
 function initHeroBg() {
-  const apply = () => $$('.hslide[data-bg]').forEach(s => { s.style.setProperty('--bg', `url('${s.dataset.bg}')`); s.style.setProperty('--bg-m', `url('${s.dataset.bgM || s.dataset.bg}')`); s.removeAttribute('data-bg'); });
+  const apply = () => $$('.hslide[data-bg]').forEach(s => { s.style.setProperty('--bg', `url('${s.dataset.bg}')`); s.style.setProperty('--bg-m', `url('${s.dataset.bgM || s.dataset.bg}')`); s.removeAttribute('data-bg'); }); $$('.hslide img[data-src]').forEach(im => { if (im.dataset.srcset) im.srcset = im.dataset.srcset; im.src = im.dataset.src; delete im.dataset.src; delete im.dataset.srcset; });
   if (document.readyState === 'complete') setTimeout(apply, 300); else addEventListener('load', () => setTimeout(apply, 300));
 }
 

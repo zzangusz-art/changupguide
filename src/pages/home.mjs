@@ -25,10 +25,14 @@ export function homePage(ctx) {
     // 원본 비율 이미지(public/img/hero/{slug}.jpg)를 자르지 않고 표시, 같은 이미지를 흐리게 깔아 배경으로 사용
     const heroFile = s.img ? u(`/img/hero/${s.img}.jpg?v=${BUILD_ID}`) : '';
     const bgUrl = s.logo ? '' : heroFile || (bg ? (/^https?:/.test(bg) ? bg : u('/' + bg)) : '');
-    const bgStyle = bgUrl && i === 0 ? `--bg:url('${esc(bgUrl)}')` : '';
-    const bgData = bgUrl && i > 0 ? ` data-bg="${esc(bgUrl)}"` : '';
+    // 경량본(public/img/hero/s/{slug}-480·960·1600.jpg): 흐린 배경은 480, 본 이미지는 화면 폭에 맞춰 960/1600, 2번째 장부터는 첫 화면 뒤에 받음
+    const hv = (w) => u(`/img/hero/s/${s.img}-${w}.jpg?v=${BUILD_ID}`);
+    const bgSmall = s.img ? hv(480) : bgUrl;
+    const bgStyle = bgUrl && i === 0 ? `--bg:url('${esc(bgSmall)}')` : '';
+    const bgData = bgUrl && i > 0 ? ` data-bg="${esc(bgSmall)}"` : '';
+    const imgSrc = s.img ? `${i ? 'data-' : ''}src="${esc(hv(1600))}" ${i ? 'data-' : ''}srcset="${esc(hv(960))} 960w, ${esc(hv(1600))} 1600w" sizes="(max-width:860px) 100vw, 900px"` : `src="${esc(bgUrl)}"`;
     return `<div class="hslide hslide--${s.theme} ${s.logo ? 'hslide--logo' : 'hslide--photo'}" role="group" aria-roledescription="slide" aria-label="${i + 1} / ${HERO_SLIDES.length}" style="${s.logo ? `--tint:${s.tint}` : `${bgStyle ? bgStyle + ';' : ''}--ar:${(s.imgW / s.imgH).toFixed(3)}`}"${bgData}>
-            <div class="wrap hslide__in">${s.logo ? `<div class="hslide__logo"><img src="${u('/img/hero/' + s.logo)}?v=${BUILD_ID}" alt="${esc(s.brand)} 로고"></div>` : bgUrl ? `<div class="hslide__media"><img src="${esc(bgUrl)}" alt="${esc(s.brand)} 대표 이미지" ${s.imgW ? `width="${s.imgW}" height="${s.imgH}"` : ''} ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async"></div>` : ''}
+            <div class="wrap hslide__in">${s.logo ? `<div class="hslide__logo"><img src="${u('/img/hero/' + s.logo)}?v=${BUILD_ID}" alt="${esc(s.brand)} 로고"></div>` : bgUrl ? `<div class="hslide__media"><img ${imgSrc} alt="${esc(s.brand)} 대표 이미지" ${s.imgW ? `width="${s.imgW}" height="${s.imgH}"` : ''} ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async"></div>` : ''}
         <div class="hslide__box glass-dark">
           <span class="hslide__eyebrow">${esc(s.eyebrow)}</span>
           <h2 class="hslide__title">${esc(s.title)}</h2>
