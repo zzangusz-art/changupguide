@@ -68,6 +68,7 @@ const ctx = {
 };
 // 테마 소속(담당자 분류 + 조건 계산)을 매장마다 적어 두어 검색 페이지 테마 필터가 테마 페이지와 같은 매장을 보여 주게 한다.
 for (const t of THEMES) for (const l of themeItems(t, ctx)) (l.themes ||= []).push(t.name);
+FLAGS.brands = new Set(Object.keys(ctx.byBrand)); // 하단 '많이 찾는 창업'은 페이지가 있는 브랜드만
 ctx.brandsSorted = Object.entries(ctx.byBrand).map(([slug, arr]) => ({ slug, name: ctx.brandNames[slug], n: arr.length })).sort((a, b) => b.n - a.n);
 
 // ---- 출력 ----

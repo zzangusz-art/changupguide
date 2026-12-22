@@ -119,7 +119,7 @@ function makePost(slug) {
   return {
     slug: `${DATE}-theme-${slug}`, title: T.title(a.length),
     desc: T.open(a).slice(0, 150), date: `${DATE}T11:05:00+09:00`, category: '테마별 창업 가이드', author: '창업가이드 편집팀',
-    keywords: T.keywords, cover: top.find(l => l.images?.length)?.images[0] || 'img/og/default.jpg', relatedIds: top.map(l => String(l.id)), rules: 'v2',
+    keywords: T.keywords, cover: `img/og/theme-${slug}.jpg`, relatedIds: top.map(l => String(l.id)), rules: 'v2',
     faq, status: 'published', generator: 'theme-v1', guideKey: `theme:${slug}`, body,
   };
 }

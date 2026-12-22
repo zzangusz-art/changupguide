@@ -196,7 +196,7 @@ export function footer() {
         <div><p class="ftr__h">매장 찾기</p>${CATEGORIES.map(c => `<a href="${u(`/category/${c.slug}/`)}">${esc(c.name)}</a>`).join('')}<a href="${u('/listings/')}">전체 매장</a></div>
         <div><p class="ftr__h">테마</p>${THEMES.map(t => `<a href="${u(`/theme/${t.slug}/`)}">${esc(t.name)}</a>`).join('')}</div>
         <div><p class="ftr__h">예산별</p>${BUDGETS.map(b => `<a href="${u(`/budget/${b.slug}/`)}">${esc(b.name)}</a>`).join('')}<a href="${u('/region/')}">지역별 매장</a></div>
-        <div><p class="ftr__h">많이 찾는 창업</p>${[['/transfer/', '양도양수 창업'], ['/brand/mega-coffee/', '메가커피 창업'], ['/brand/subway/', '써브웨이 창업'], ['/brand/lotteria/', '롯데리아 창업'], ['/cafe/', '카페 창업'], ['/chicken/', '치킨집 창업']].map(([h, t]) => `<a href="${u(h)}">${t}</a>`).join('')}</div>
+        <div><p class="ftr__h">많이 찾는 창업</p>${[['/transfer/', '양도양수 창업'], ['/brand/mega-coffee/', '메가커피 창업'], ['/brand/subway/', '써브웨이 창업'], ['/brand/lotteria/', '롯데리아 창업'], ['/cafe/', '카페 창업'], ['/chicken/', '치킨집 창업']].filter(([h]) => !h.startsWith('/brand/') || !FLAGS.brands || FLAGS.brands.has(h.split('/')[2])).map(([h, t]) => `<a href="${u(h)}">${t}</a>`).join('')}</div>
         <div><p class="ftr__h">회사</p><a href="${u('/about/')}">회사 소개</a>${FLAGS.agents ? `<a href="${u('/agents/')}">담당 창업전문가</a>` : ''}<a href="${u('/inquiry/')}">창업 의뢰</a><a href="${u('/sell/')}">양도양수 의뢰</a><a href="${u('/blog/')}">창업 인사이트</a><a href="${u('/faq/')}">자주 묻는 질문</a><a href="${esc(SITE.blog)}" rel="noopener" target="_blank">네이버 블로그</a><a href="${u('/admin/')}">관리자</a></div>
       </div>
     </div>
