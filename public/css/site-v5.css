@@ -497,3 +497,8 @@ h1,h2,h3,h4{letter-spacing:-.015em}
 
 /* 카드 사진 <picture>(휴대폰 썸네일) — 기존 img 크기 그대로 */
 .rcard__img picture{display:contents}
+.post-links{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px 24px;margin:0;padding:0;list-style:none}
+.post-links li{padding:10px 0;border-bottom:1px solid var(--line,#e5e5e5)}
+.post-links a{font-weight:700;color:inherit}
+.post-links a:hover{text-decoration:underline}
+@media (min-width:861px){.ftr__cols{grid-template-columns:repeat(5,1fr)}}

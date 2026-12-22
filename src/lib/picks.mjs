@@ -20,6 +20,17 @@ export const PICKS = [
 
 export const pickItems = (p, listings) => photoFirst(listings.filter(p.fn).sort(p.sort));
 
+// 초보·여성·시니어: 담당자 분류(테마·태그)에 더해 등록 매장의 업종·창업비용·월수익·인건비로 계산한 매장을 함께 보여 준다.
+export const laborOf = l => l.expenseBreakdown?.['인건비']?.amount || 0;
+const BEGINNER_KINDS = ['소형카페', '테이크아웃커피', '아이스크림/도넛', '베이커리', '김밥/떡볶이/분식류', '죽/도시락/비빔밥'];
+const WOMEN_KINDS = ['소형카페', '테이크아웃커피', '베이커리', '아이스크림/도넛', '디저트/브런치/샐러드', '화장품/쥬얼리/헬스앤뷰티'];
+const SENIOR_KINDS = ['베이커리', '아이스크림/도넛', '죽/도시락/비빔밥', '생활용품/건강식품'];
+export const THEME_RULES = {
+  beginner: { tag: '초보추천', kinds: BEGINNER_KINDS, fn: l => !!l.brand && BEGINNER_KINDS.includes(l.kind2) && l.premium > 0 && l.premium < 20000 && l.profit >= 300 },
+  women: { tag: '여성추천', kinds: WOMEN_KINDS, fn: l => WOMEN_KINDS.includes(l.kind2) && laborOf(l) > 0 && laborOf(l) <= 500 && l.premium > 0 && l.profit >= 300 },
+  senior: { tag: '시니어추천', kinds: SENIOR_KINDS, fn: l => !!l.brand && SENIOR_KINDS.includes(l.kind2) && l.profit >= 300 },
+};
+
 // 테마 상세·목록 공용 집계 (byTheme + 조건 매장)
 export function themeItems(t, { listings, byTheme }) {
   let items = byTheme[t.name] || [];
@@ -27,16 +38,17 @@ export function themeItems(t, { listings, byTheme }) {
   if (t.slug === 'low-capital') items = [...new Set([...items, ...listings.filter(l => l.premium && l.premium < 10000)])];
   if (t.slug === 'new-town') items = [...new Set([...items, ...listings.filter(l => l.newTown)])];
   if (t.slug === 'franchise') items = [...new Set([...items, ...listings.filter(l => l.brand)])];
+  if (THEME_RULES[t.slug]) items = [...new Set([...items, ...listings.filter(l => hasTag(l, THEME_RULES[t.slug].tag) || THEME_RULES[t.slug].fn(l))])];
   if (t.slug === 'high-profit') items = [...new Set([...items, ...listings.filter(l => l.profit && l.profit >= 1500)])].sort(byProfit);
   return photoFirst(items);
 }
 
 export const THEME_DETAIL = {
-  beginner: { fit: ['창업 경험이 없고 본사 매뉴얼에 맞춰 운영하고 싶은 분', '메뉴 개발보다 매장 운영부터 익히고 싶은 분', '인수 후에도 담당자에게 물어볼 곳이 필요한 분'], rule: '담당자가 초보 창업에 맞다고 분류한 매장', check: ['본사 양수 교육 기간과 비용', '기존 직원 승계 여부', '점주가 직접 근무할 시간대'] },
+  beginner: { fit: ['창업 경험이 없고 본사 매뉴얼에 맞춰 운영하고 싶은 분', '메뉴 개발보다 매장 운영부터 익히고 싶은 분', '인수 후에도 담당자에게 물어볼 곳이 필요한 분'], rule: '본사 매뉴얼이 있는 프랜차이즈 중 소형 카페·테이크아웃·베이커리·아이스크림·분식·죽 업종, 창업비용 2억원 미만, 월수익(세전) 300만원 이상 매장과 담당자가 초보 추천으로 분류한 매장', check: ['본사 양수 교육 기간과 비용', '기존 직원 승계 여부', '점주가 직접 근무할 시간대'] },
   'low-capital': { fit: ['창업비용을 1억원 아래로 맞추고 싶은 분', '테이크아웃·배달처럼 소규모 매장을 찾는 분', '첫 매장으로 규모를 작게 시작하려는 분'], rule: '창업비용 1억원 미만 매장과 소자본 테마 매장', check: ['보증금·월세를 합친 총 창업비용', '남은 임대 기간', '시설·집기 노후 정도'] },
-  women: { fit: ['1인 또는 소수 인원으로 운영하려는 분', '영업시간이 규칙적인 업종을 찾는 분', '카페·베이커리·뷰티 업종을 선호하는 분'], rule: '담당자가 여성 창업자에게 맞다고 분류한 매장', check: ['마감 시간대와 주변 환경', '혼자 감당 가능한 업무량', '아르바이트 구인 여건'] },
+  women: { fit: ['1인 또는 소수 인원으로 운영하려는 분', '영업시간이 규칙적인 업종을 찾는 분', '카페·베이커리·뷰티 업종을 선호하는 분'], rule: '카페·테이크아웃·베이커리·아이스크림·디저트·뷰티 업종 중 월 인건비 500만원 이하(소수 인원 운영)이고 월수익(세전) 300만원 이상 매장과 담당자가 여성 추천으로 분류한 매장', check: ['마감 시간대와 주변 환경', '혼자 감당 가능한 업무량', '아르바이트 구인 여건'] },
   profit: { fit: ['직장을 유지하면서 매장을 운영하려는 분', '복수 매장을 보유하려는 투자자', '현장보다 관리 위주로 일하고 싶은 분'], rule: '풀오토·오토운영·투잡 가능으로 표시된 매장', check: ['매니저·직원 인건비 반영 여부', '오토 전환 후 매출 변동', '점주 방문이 필요한 횟수'] },
-  senior: { fit: ['은퇴 후 안정적인 일을 찾는 50·60대', '체력 부담이 적은 업종을 원하는 분', '가족과 함께 운영하려는 분'], rule: '담당자가 시니어 창업에 맞다고 분류한 매장', check: ['근무 시간과 체력 부담', '배달앱·키오스크 운영 난이도', '가족 참여 가능 여부'] },
+  senior: { fit: ['은퇴 후 안정적인 일을 찾는 50·60대', '체력 부담이 적은 업종을 원하는 분', '가족과 함께 운영하려는 분'], rule: '본사가 완제품·반조리 재료를 공급하는 베이커리·아이스크림·죽·건강식품 프랜차이즈 중 월수익(세전) 300만원 이상 매장과 담당자가 시니어 추천으로 분류한 매장', check: ['근무 시간과 체력 부담', '배달앱·키오스크 운영 난이도', '가족 참여 가능 여부'] },
   franchise: { fit: ['검증된 브랜드로 시작하고 싶은 분', '신규 가맹보다 실제 매출을 먼저 보고 싶은 분', '본사 교육과 물류를 활용하려는 분'], rule: '프랜차이즈 브랜드가 확인된 가맹점', check: ['본사의 양수인 승인 조건', '로열티·광고비 부담', '리뉴얼 의무 시점'] },
   'new-town': { fit: ['입주가 늘어나는 상권을 선점하려는 분', '젊은 가족 수요를 겨냥하는 분', '매출 성장 여지를 중요하게 보는 분'], rule: '신도시·택지지구 상권으로 분류된 매장', check: ['입주율과 입주 예정 세대', '인근 경쟁 매장 입점 계획', '주변 상가 공실률'] },
   'high-profit': { fit: ['수익 규모를 가장 중요하게 보는 분', '창업비용 투자 여력이 있는 분', '직원 조직을 관리할 수 있는 분'], rule: '월수익 1,500만원 이상이거나 고수익 테마로 분류된 매장', check: ['점주 인건비 제외 여부', '매출 증빙 기간', '임대 조건 변경 가능성'] },

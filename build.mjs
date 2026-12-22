@@ -7,7 +7,7 @@ import { SITE, CATEGORIES, THEMES, BUDGETS, SIDO_ORDER, KEYWORD_PAGES, FAQ, PRIC
 import { indexEntry, canon, BRAND_LIST, isoDate, makeDesc, mixOrder } from './src/lib/text.mjs';
 import { abs, u, FLAGS } from './src/lib/html.mjs';
 import { homePage } from './src/pages/home.mjs';
-import { photoFirst } from './src/lib/picks.mjs';
+import { photoFirst, themeItems } from './src/lib/picks.mjs';
 import { listingPage } from './src/pages/listing.mjs';
 import { hubPages } from './src/pages/hubs.mjs';
 import { miscPages } from './src/pages/misc.mjs';
@@ -66,6 +66,8 @@ const ctx = {
   },
   today: isoDate(),
 };
+// 테마 소속(담당자 분류 + 조건 계산)을 매장마다 적어 두어 검색 페이지 테마 필터가 테마 페이지와 같은 매장을 보여 주게 한다.
+for (const t of THEMES) for (const l of themeItems(t, ctx)) (l.themes ||= []).push(t.name);
 ctx.brandsSorted = Object.entries(ctx.byBrand).map(([slug, arr]) => ({ slug, name: ctx.brandNames[slug], n: arr.length })).sort((a, b) => b.n - a.n);
 
 // ---- 출력 ----

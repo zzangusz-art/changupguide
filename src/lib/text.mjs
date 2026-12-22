@@ -232,7 +232,7 @@ export function parseQuery(q) {
 export function indexEntry(l) {
   return {
     id: l.id, t: l.title, r: l.titleRaw ? cleanRawTitle(l.titleRaw) : '', s: l.sido || '', g: l.gugun || '', b: l.brand || '', bs: l.brandSlug || '',
-    k1: l.kind1 || '', k2: l.kind2 || '', th: l.theme || '', sales: l.sales ?? null, profit: l.profit ?? null, premium: l.premium ?? null, cost: l.monthlyCost ?? null,
+    k1: l.kind1 || '', k2: l.kind2 || '', th: (l.themes?.length ? l.themes : [l.theme]).filter(Boolean).join(','), sales: l.sales ?? null, profit: l.profit ?? null, premium: l.premium ?? null, cost: l.monthlyCost ?? null,
     area: l.areaM2 ?? null, img: l.images && l.images[0] ? l.images[0] : '', ph: l.noPhoto ? 0 : 1, tags: l.tags || [], a: l.agentName || '', ai: l.agentId || '', ap: l.agentPhone || '', d: l.updatedAt || l.createdAt || '',
     x: canon([l.sido, l.gugun, l.dong, l.brand, l.kind1, l.kind2, l.title, l.titleRaw, l.theme, (l.tags || []).join(' '), l.agentName].join(' ')),
   };
@@ -273,7 +273,7 @@ export function searchIndex(index, q, opts = {}) {
     if (code && !String(e.k1).length) return false;
     if (code) { const c = CATEGORIES.find(c => c.code === Number(code)); if (c && e.k1 !== c.name) return false; }
     if (kind) { const k = CATEGORIES.flatMap(c => c.kinds).find(k => k[0] === Number(kind)); if (k && e.k2 !== k[1]) return false; }
-    if (theme && e.th !== theme) return false;
+    if (theme && !String(e.th || '').split(',').includes(theme)) return false;
     if (budget) { const b = BUDGETS.find(b => b.slug === budget); if (b && !(e.premium != null && e.premium >= b.min && e.premium < b.max)) return false; }
     if (minProfit && !(e.profit != null && e.profit >= minProfit)) return false;
     return true;

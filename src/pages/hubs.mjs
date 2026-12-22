@@ -8,7 +8,7 @@ import { vizPanel, hBars, vBars, donut, rangeBars, premiumHistogram, profitHisto
 import { koreaMap } from '../lib/map.mjs';
 import { brandLogoImg, rail } from '../lib/html.mjs';
 import { readFileSync } from 'node:fs';
-import { PICKS, pickItems, themeItems as themeItemsOf, photoFirst, THEME_DETAIL } from '../lib/picks.mjs';
+import { PICKS, pickItems, themeItems as themeItemsOf, photoFirst, THEME_DETAIL, laborOf } from '../lib/picks.mjs';
 import { leadForm } from '../lib/lead.mjs';
 import { paybackMonths } from '../lib/text.mjs';
 
@@ -147,6 +147,8 @@ export function hubPages(ctx) {
       <script type="module" src="${u('/js/search.js?v=' + BUILD_ID)}"></script>`,
     ld: [ldList('창업 매장 검색', listings, '/listings/')] }) });
 
+  // 브랜드 페이지 → 그 브랜드의 지역별 창업 글(제목에 브랜드 이름이 들어간 글, 최신 12편)
+  const brandPosts = (name, head = `${esc(name)} 창업, <span class="hl">지역별 비용·수익 분석</span>`) => { const ps = (ctx.posts || []).filter(p => String(p.title || '').includes(name)).slice(0, 12); return ps.length ? `<section class="sec sec--tight"><div class="sec__head block-head"><div><span class="eyebrow">창업 인사이트</span><h2 class="h2">${head}</h2></div></div><ul class="post-links">${ps.map(p => `<li><a href="${u(`/blog/${p.slug}/`)}">${esc(p.title)}</a></li>`).join('')}</ul></section>` : ''; };
   // ---- 브랜드 허브 ----
   out.push({ path: '/brand/', priority: 0.8, html: layout({ title: `브랜드별 창업 매장 | 메가커피·배스킨라빈스·롯데리아 등 ${brandsSorted.length}개 프랜차이즈 양도양수 — 창업가이드`, desc: `프랜차이즈 브랜드별 양도양수 창업 매장. ${brandsSorted.slice(0, 8).map(b => b.name).join(', ')} 등 ${brandsSorted.length}개 브랜드의 창업비용·월매출·월수익을 비교하세요.`, path: '/brand/', active: 'brand',
     body: `<div class="wrap">${breadcrumb([{ name: '홈', href: '/' }, { name: '브랜드별', href: '/brand/' }])}<section class="sec sec--tight" style="padding-top:6px"><p class="eyebrow">BRANDS</p><h1 class="h1">브랜드별 <span class="hl">창업 매장</span></h1><p style="font-weight:700;margin:12px 0 20px">운영 중인 가맹점을 창업비용으로 인수하는 양도양수 매장을 브랜드별로 모았습니다. 브랜드를 선택하면 평균 월매출·월수익과 창업비용 범위, 지역 분포를 바로 확인할 수 있습니다.</p>
@@ -163,6 +165,7 @@ export function hubPages(ctx) {
       { q: `${name} 양도양수 창업 비용은 얼마인가요?`, a: `현재 창업가이드에 등록된 ${name} 매장 ${arr.length}건의 창업비용은 ${min(arr, 'premium') ? `${fmtWon(min(arr, 'premium'))}부터 ${fmtWon(max(arr, 'premium'))}까지` : '담당자 협의'}이며, 임대보증금은 별도입니다. 매장 규모·상권·매출에 따라 달라지므로 각 매장의 담당자에게 총 창업비용을 확인하세요.` },
       { q: `${name} 매장의 월매출·월수익은 어느 정도인가요?`, a: `등록 매장 기준 평균 월매출은 ${avg(arr, 'sales') ? fmtMan(avg(arr, 'sales')) : '매장별 상이'}, 평균 월수익(세전)은 ${avg(arr, 'profit') ? fmtMan(avg(arr, 'profit')) : '매장별 상이'}입니다. 각 매장 페이지에서 재료비·인건비·월비용·관리비·기타경비 비율까지 확인할 수 있습니다.` },
       { q: `${name} 가맹점을 인수하면 본사 승인이 필요한가요?`, a: `프랜차이즈 가맹점 양도양수는 본사의 양수인 승인(교육 이수, 계약 승계)이 필요합니다. 창업가이드 담당 창업전문가가 양도인·본사와의 절차를 함께 진행합니다.` },
+      { q: `${name} 창업은 어떤 순서로 진행하나요?`, a: `창업가이드에서 ${name} 매장을 고른 뒤 담당 창업전문가와 통화 → 매출 자료·임대 조건 확인 → 담당자 동행 현장 답사 → 창업비용·인수 조건 협의 → ${name} 본사 양수인 승인과 교육 → 계약·인수 순서로 진행합니다. 신규 가맹과 달리 운영 중인 매장의 월매출을 계약 전에 확인할 수 있습니다.` },
       { q: `${name} 매장은 어느 지역에 있나요?`, a: `현재 ${regions.slice(0, 6).map(([k, n]) => `${k}(${n}건)`).join(', ')} 등에 등록되어 있습니다. 정확한 위치는 양도인 보안을 위해 상담 후 안내합니다.` },
     ];
     out.push({ path: `/brand/${b.slug}/`, priority: 0.8, changefreq: 'daily', html: layout({ title: `${name} 창업 매장 ${arr.length}건 | ${name} 양도양수 창업비용·월매출·월수익 비교 — 창업가이드`, desc: `${name} 창업을 준비한다면 운영 중인 ${name} 매장 양도양수 매장 ${arr.length}건을 비교하세요. 평균 월매출 ${avg(arr, 'sales') ? fmtMan(avg(arr, 'sales')) : '-'}, 창업비용 ${min(arr, 'premium') ? fmtWon(min(arr, 'premium')) + '부터' : '협의'}. ${regions.slice(0, 4).map(r => r[0]).join('·')} 등. 담당 창업전문가 바로 통화.`, path: `/brand/${b.slug}/`, active: 'brand', keywords: [`${name} 창업`, `${name} 양도양수`, `${name} 창업비용`, `${name} 창업비용`, `${name} 월매출`], ld: [ldList(`${name} 창업 매장`, arr, `/brand/${b.slug}/`)],
@@ -170,7 +173,7 @@ export function hubPages(ctx) {
         lead: `${ctx.brandInfo?.[b.slug]?.intro ? ctx.brandInfo[b.slug].intro.trim() + ' ' : ''}${name} 창업은 신규 가맹보다 운영 중인 매장을 창업비용으로 인수하는 양도양수가 매출을 검증한 뒤 시작할 수 있어 안전합니다. 창업가이드에 등록된 ${name} 매장 ${arr.length}건의 핵심 숫자입니다.`,
         bullets: [`창업비용 범위: ${min(arr, 'premium') ? `${fmtWon(min(arr, 'premium'))} ~ ${fmtWon(max(arr, 'premium'))}` : '담당자 협의'} (임대보증금 별도)`, `월매출: 평균 ${avg(arr, 'sales') ? fmtMan(avg(arr, 'sales')) : '-'} · 월수익(세전): 평균 ${avg(arr, 'profit') ? fmtMan(avg(arr, 'profit')) : '-'}`, `지역: ${regions.slice(0, 8).map(([k, n]) => `${k} ${n}건`).join(', ')}`, `담당: ${[...new Set(arr.map(l => l.agentName))].filter(Boolean).slice(0, 6).join(', ')} 창업전문가`],
         sideChips: `${brandLogoImg(b.slug, name, { h: 44, cls: 'brand-logo brand-logo--hero' })}<div class="chips" style="margin:14px 0">${regions.slice(0, 12).map(([k, n]) => `<a class="chip" href="${u(`/listings/?q=${encodeURIComponent(k.split(' ')[0] + ' ' + name)}`)}">${esc(k)} ${esc(name)}<small>${n}</small></a>`).join('')}</div>`,
-        extra: brandViz(arr, b), leadBox: leadForm({ preset: { brand: name }, title: `${name} 매장, 조건에 맞춰 찾아드립니다` }) }) }) });
+        extra: brandViz(arr, b) + brandPosts(name), leadBox: leadForm({ preset: { brand: name }, title: `${name} 매장, 조건에 맞춰 찾아드립니다` }) }) }) });
   }
 
   // ---- 지역 허브 ----
@@ -235,17 +238,49 @@ export function hubPages(ctx) {
         ${vizPanel('테마별 평균 월수익', vBars(THEMES.map(t => ({ label: t.name.replace('창업', ''), value: avg(themeItems(t), 'profit') })), { unit: '만', color: '#E0282E', height: 170 }))}
       </div>
       <div class="hub-lead">${leadForm({ title: '어떤 테마가 맞는지 모르겠다면 담당자가 골라드립니다' })}</div></section></div>${ctaBand()}` }) });
+  // 검색어 맞춤(초보창업·여성창업·시니어창업): 제목·첫 문장·추천 브랜드 표·질문을 그 검색어로 답한다.
+  const brandRows = items => Object.entries(items.reduce((m, l) => { if (l.brand) (m[l.brand] ||= []).push(l); return m; }, {})).sort((a, b) => b[1].length - a[1].length);
+  const brandHref = (nme, arr) => arr[0]?.brandSlug ? u(`/brand/${arr[0].brandSlug}/`) : '';
+  const brandLine = (items, k = 5) => brandRows(items).slice(0, k).map(([b, a]) => `${b}(${a.length}건, 평균 월수익 ${avg(a, 'profit') ? fmtMan(avg(a, 'profit')) : '-'})`).join(', ');
+  const kindLine = (items, k = 4) => Object.entries(items.reduce((m, l) => { const kk = l.kind2 || l.kind1; if (kk) m[kk] = (m[kk] || 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1]).slice(0, k).map(([kk, n]) => `${kk} ${n}건`).join(', ');
+  const THEME_SEO = {
+    beginner: {
+      title: n => `초보창업 추천 매장 ${n}건 | 초보 창업 업종·창업비용·월수익 비교`,
+      lead: items => `초보창업은 본사 매뉴얼이 있는 프랜차이즈의 소형 매장을 이미 운영 중인 상태로 인수하면 매출을 미리 확인하고 시작할 수 있습니다. 창업가이드 초보창업 추천 매장은 ${items.length.toLocaleString('ko-KR')}건이며 ${kindLine(items)} 순으로 많습니다.`,
+      faq: items => [
+        { q: '초보창업 추천 브랜드는 어디인가요?', a: `초보창업 추천 매장이 많은 브랜드는 ${brandLine(items)}입니다. 모두 본사 교육과 운영 매뉴얼이 있는 프랜차이즈이며 브랜드 이름을 누르면 매장별 창업비용·월매출을 볼 수 있습니다.` },
+        { q: '초보창업은 신규 가맹과 양도양수 중 무엇이 나은가요?', a: '신규 가맹은 매장 위치와 인테리어를 새로 정하지만 실제 매출은 문을 연 뒤에야 알 수 있습니다. 양도양수는 운영 중인 매장의 월매출·월지출 자료를 계약 전에 확인할 수 있어 처음 창업하는 분이 숫자를 보고 판단하기 쉽습니다. 대신 본사 양수 승인과 교육 일정을 함께 확인해야 합니다.' },
+      ],
+    },
+    women: {
+      title: n => `여성창업 추천 매장 ${n}건 | 혼자·소수 인원으로 운영하는 여성 창업 업종·창업비용·월수익`,
+      lead: items => `여성창업은 혼자 또는 소수 인원으로 운영할 수 있는지가 먼저입니다. 창업가이드는 카페·디저트·베이커리·뷰티 업종 중 월 인건비 500만원 이하로 운영되는 매장 ${items.length.toLocaleString('ko-KR')}건을 여성창업 추천 매장으로 모았습니다. ${kindLine(items)} 순으로 많습니다.`,
+      faq: items => [
+        { q: '여성창업, 혼자 또는 소수 인원으로 운영할 수 있는 업종은 무엇인가요?', a: `등록 매장 기준 월 인건비가 적게 드는 업종은 ${kindLine(items)} 순입니다. 여성창업 추천 매장의 평균 월 인건비는 ${fmtMan(Math.round(items.reduce((s, l) => s + laborOf(l), 0) / Math.max(1, items.length)))}로, 점주가 직접 근무하면서 아르바이트 1~2명과 함께 운영하는 규모입니다. 점주 근무 시간을 늘리면 인건비를 더 줄일 수 있습니다.` },
+        { q: '여성창업 추천 브랜드는 어디인가요?', a: `여성창업 추천 매장이 많은 브랜드는 ${brandLine(items)}입니다. 마감 시간과 주변 환경은 담당자 동행 답사 때 함께 확인합니다.` },
+      ],
+    },
+    senior: {
+      title: n => `시니어창업 추천 매장 ${n}건 | 50대·60대 창업 업종·창업비용·월수익 비교`,
+      lead: items => `시니어창업은 조리 부담이 적고 본사 공급 체계가 갖춰진 업종이 많이 선택됩니다. 창업가이드 시니어창업 추천 매장은 본사가 완제품·반조리 재료를 공급하는 베이커리·아이스크림·죽 프랜차이즈 중 월수익 300만원 이상인 ${items.length.toLocaleString('ko-KR')}건입니다.`,
+      faq: items => [
+        { q: '50대·60대 시니어창업 추천 업종은 무엇인가요?', a: `시니어창업 추천 매장은 ${kindLine(items)} 순으로 많습니다. 본사가 완제품·반조리 재료를 공급해 메뉴 개발이나 복잡한 조리가 적고, 가족이 함께 운영하기도 쉬운 업종입니다.` },
+        { q: '시니어창업 추천 브랜드는 어디인가요?', a: `시니어창업 추천 매장이 많은 브랜드는 ${brandLine(items)}입니다. 은퇴 자금으로 창업할 때는 창업비용 외에 임대보증금과 3~6개월 운영자금을 함께 준비하는 것이 안전합니다.` },
+      ],
+    },
+  };
   for (const t of THEMES) {
     const items = themeItems(t);
-    const faq = [
+    const seo = THEME_SEO[t.slug];
+    const faq = [...(seo ? seo.faq(items) : []),
       { q: `${t.kw}에 맞는 업종은 무엇인가요?`, a: `창업가이드 ${t.name} 매장 ${items.length}건 중 ${Object.entries(items.reduce((m, l) => { const k = l.kind2 || l.kind1; if (k) m[k] = (m[k] || 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, n]) => `${k}(${n}건)`).join(', ')} 순으로 많습니다. ${t.desc}` },
       { q: `${t.kw} 예산은 얼마나 필요한가요?`, a: `등록 매장 기준 창업비용은 ${min(items, 'premium') ? `${fmtWon(min(items, 'premium'))}부터` : '협의'}이며 임대보증금이 별도로 필요합니다. 평균 월수익(세전)은 ${avg(items, 'profit') ? fmtMan(avg(items, 'profit')) : '매장별 상이'}입니다.` },
       { q: `${t.kw} 매장은 어느 지역에 많나요?`, a: `${Object.entries(items.reduce((m, l) => { const kk = [l.sido, l.gugun].filter(Boolean).join(' '); if (kk) m[kk] = (m[kk] || 0) + 1; return m; }, {})).sort((x, y) => y[1] - x[1]).slice(0, 6).map(([kk, n]) => `${kk}(${n}건)`).join(', ') || '등록 대기'} 순입니다. 원하는 지역을 알려주시면 담당자가 조건에 맞는 매장을 추려 드립니다.` },
       { q: '처음 창업인데 어떤 순서로 진행하나요?', a: '매장 선택 → 담당자 전화·문자 상담 → 매출 자료와 임대 조건 확인 → 현장 답사(담당자 동행) → 창업비용·인수 조건 협의 → 계약·인수 순서로 진행합니다. 프랜차이즈는 본사 승인과 교육이 추가됩니다.' },
-    ];
-    out.push({ path: `/theme/${t.slug}/`, priority: 0.8, changefreq: 'daily', ld: [ldList(t.name, items, `/theme/${t.slug}/`)], html: layout({ title: `${t.kw} 매장 ${items.length}건 | ${t.kw !== t.name && t.kw.replace(/\s/g, '') === t.name && t.h1.startsWith(t.kw) ? t.h1.replace(t.kw, t.name) : t.h1} — 창업가이드`, desc: `${t.desc} 현재 ${items.length}건, 창업비용 ${min(items, 'premium') ? fmtWon(min(items, 'premium')) + '부터' : '협의'}, 평균 월수익 ${avg(items, 'profit') ? fmtMan(avg(items, 'profit')) : '-'}.`, path: `/theme/${t.slug}/`, active: 'theme', keywords: [t.kw, t.name, `${t.kw} 매장`, `${t.kw} 추천`],
+    ].filter(f => !(seo && f.q === `${t.kw}에 맞는 업종은 무엇인가요?`)); // 검색어 맞춤 테마는 업종 질문을 위에서 따로 답함
+    out.push({ path: `/theme/${t.slug}/`, priority: 0.8, changefreq: 'daily', ld: [ldList(t.name, items, `/theme/${t.slug}/`)], html: layout({ title: seo ? `${seo.title(items.length)} — 창업가이드` : `${t.kw} 매장 ${items.length}건 | ${t.kw !== t.name && t.kw.replace(/\s/g, '') === t.name && t.h1.startsWith(t.kw) ? t.h1.replace(t.kw, t.name) : t.h1} — 창업가이드`, desc: `${seo ? `${t.kw} 추천 매장 ${items.length}건. ` : ''}${t.desc} 현재 ${items.length}건, 창업비용 ${min(items, 'premium') ? fmtWon(min(items, 'premium')) + '부터' : '협의'}, 평균 월수익 ${avg(items, 'profit') ? fmtMan(avg(items, 'profit')) : '-'}.`, path: `/theme/${t.slug}/`, active: 'theme', keywords: [t.kw, t.name, `${t.kw} 매장`, `${t.kw} 추천`],
       body: hubBody({ eyebrow: t.name, h1: esc(t.h1), crumbs: [{ name: '홈', href: '/' }, { name: '테마별', href: '/theme/' }, { name: t.name, href: `/theme/${t.slug}/` }], filterLink: u(`/listings/?theme=${encodeURIComponent(t.name)}`), items, faq,
-        lead: t.desc, bullets: [`현재 ${t.name} 매장 ${items.length}건`, `창업비용 ${min(items, 'premium') ? `${fmtWon(min(items, 'premium'))} ~ ${fmtWon(max(items, 'premium'))}` : '협의'} (임대보증금 별도)`, `평균 월매출 ${avg(items, 'sales') ? fmtMan(avg(items, 'sales')) : '-'} · 평균 월수익(세전) ${avg(items, 'profit') ? fmtMan(avg(items, 'profit')) : '-'}`], extra: themeViz(items), banner: detailBanner(coverFor('t-' + t.slug, items), '선정 기준', THEME_DETAIL[t.slug].rule, THEME_DETAIL[t.slug].fit, THEME_DETAIL[t.slug].check), leadBox: leadForm({ preset: { style: t.slug === 'profit' ? '오토·투잡' : '' }, title: `${t.name}, 조건에 맞는 매장을 찾아드립니다` }) }) }) });
+        lead: seo ? seo.lead(items) : t.desc, bullets: [`현재 ${t.name} 매장 ${items.length}건`, `창업비용 ${min(items, 'premium') ? `${fmtWon(min(items, 'premium'))} ~ ${fmtWon(max(items, 'premium'))}` : '협의'} (임대보증금 별도)`, `평균 월매출 ${avg(items, 'sales') ? fmtMan(avg(items, 'sales')) : '-'} · 평균 월수익(세전) ${avg(items, 'profit') ? fmtMan(avg(items, 'profit')) : '-'}`], extra: (seo ? brandPosts(t.name, `${esc(t.name)}, <span class="hl">숫자로 정리한 글</span>`) : '') + (seo ? `<div class="viz-grid">${vizPanel(`${t.name} 추천 브랜드 — 매장 수·평균 월매출·월수익`, dataTable(SUMMARY_COLS, summaryRows(brandRows(items).slice(0, 10), brandHref)), { wide: true, note: '매장 수 많은 브랜드 순, 브랜드를 누르면 매장 목록' })}</div>` : '') + themeViz(items), banner: detailBanner(coverFor('t-' + t.slug, items), '선정 기준', THEME_DETAIL[t.slug].rule, THEME_DETAIL[t.slug].fit, THEME_DETAIL[t.slug].check), leadBox: leadForm({ preset: { style: t.slug === 'profit' ? '오토·투잡' : '' }, title: `${t.name}, 조건에 맞는 매장을 찾아드립니다` }) }) }) });
   }
 
   // ---- 예산 허브 ----
@@ -334,19 +369,19 @@ export function hubPages(ctx) {
       items: `창업 아이템은 유행보다 숫자로 고르는 것이 안전합니다. 월수익이 확인된 매장을 수익 순으로 정렬했습니다. 업종별 수익 구조(재료비·인건비·월비용 비율)를 비교해 보세요.`,
       cafe: `카페 창업은 신규 오픈 시 인테리어·가맹비 부담이 크지만, 운영 중인 카페를 창업비용으로 인수하면 매출을 확인한 뒤 시작할 수 있습니다. 메가커피·컴포즈커피·투썸플레이스·이디야 등 카페 양도양수 매장 ${items.length}건입니다.`,
       chicken: `치킨집 창업은 배달 비중과 홀 매출 구조를 함께 봐야 합니다. 교촌·BBQ·BHC 등 치킨 프랜차이즈 양도양수 매장 ${items.length}건의 월매출·월수익·창업비용을 공개합니다.`,
-      transfer: `양도양수는 운영 중인 점포의 시설·직원·거래처·단골을 그대로 인수하는 창업 방식입니다. 창업가이드는 사업체(창업비용) 양도양수를 주업무로 하며, 부동산 중개대상물은 취급하지 않습니다.`,
+      transfer: `양도양수는 운영 중인 점포의 시설·직원·거래처·단골을 그대로 인수하는 창업 방식입니다. 창업가이드에는 ${brands.slice(0, 4).map(([kk]) => kk).join('·')} 등 양도양수 창업 매장 ${items.length.toLocaleString('ko-KR')}건이 월매출·월수익·창업비용과 함께 공개돼 있습니다. 창업가이드는 사업체(창업비용) 양도양수를 주업무로 하며, 부동산 중개대상물은 취급하지 않습니다.`,
     };
     const faqMap = {
       startup: [{ q: '창업 매장은 어떻게 고르나요?', a: '지역·브랜드·예산 세 가지를 먼저 정하고, 월매출 대비 월수익 비율과 창업비용 규모를 비교하세요. 창업가이드 검색창에 "인천 메가커피 1억 이하"처럼 입력하면 조건에 맞는 매장만 보여줍니다.' }, { q: '창업가이드 상담은 무료인가요?', a: '네. 매장 상담·현장 답사 동행은 무료이며, 온라인 문의는 24시간 접수합니다. 거래 성사 시 조건은 담당자가 사전에 안내합니다.' }],
       items: [{ q: '2026년 창업 아이템으로 월수익이 높은 업종은?', a: `창업가이드 등록 매장 기준 평균 월수익이 높은 업종은 ${kinds.slice(0, 5).map(([kk, n]) => kk).join(', ')} 순입니다. 단, 창업비용과 투자 규모가 함께 커지므로 월수익과 창업비용을 같이 보셔야 합니다.` }, { q: '소자본으로 가능한 창업 아이템은?', a: '창업비용 1억 미만 매장은 테이크아웃 카페, 분식·배달 전문점, 스터디카페 등이 많습니다. 예산별 페이지에서 구간별 매장을 확인하세요.' }],
       cafe: [{ q: '카페 창업 비용은 얼마나 드나요?', a: `양도양수 기준 창업비용 ${min(items, 'premium') ? fmtWon(min(items, 'premium')) + '부터' : '협의'}이며, 여기에 임대보증금·첫 달 월세·본사 양수 승인 비용이 더해집니다. 신규 가맹보다 인테리어·설비 비용이 들지 않는 것이 장점입니다.` }, { q: '카페 창업 매장에서 꼭 확인할 것은?', a: '월매출의 계절 편차, 테이크아웃·배달 비중, 인건비 구조(점주 근무 시간), 임대차 잔여기간과 본사 리뉴얼 요구 여부입니다.' }],
       chicken: [{ q: '치킨집 창업 비용과 수익은?', a: `등록 매장 기준 창업비용 ${min(items, 'premium') ? fmtWon(min(items, 'premium')) + '부터' : '협의'}, 평균 월수익(세전) ${avg(items, 'profit') ? fmtMan(avg(items, 'profit')) : '-'}입니다. 배달 수수료와 재료비 비율이 수익을 좌우합니다.` }, { q: '치킨 프랜차이즈 양도양수 절차는?', a: '매장 상담 → 매출 자료 확인 → 현장 답사 → 본사 양수인 승인(교육) → 계약·인수 순서입니다. 담당 창업전문가가 본사 절차를 함께 진행합니다.' }],
-      transfer: [{ q: '양도양수 창업의 장점은?', a: '실제 매출을 확인한 뒤 결정할 수 있고, 인테리어·설비·직원·단골을 그대로 이어받아 오픈 초기 공백이 없습니다. 신규 창업 대비 초기 투자와 시행착오를 줄일 수 있습니다.' }, { q: '양도양수 시 주의할 점은?', a: '임대차 계약 승계(건물주 동의), 창업비용 범위(시설·영업권 포함 여부), 미납 공과금·채무, 프랜차이즈 본사 승인 조건을 반드시 확인해야 합니다. 창업가이드 담당자가 체크리스트로 함께 확인합니다.' }],
+      transfer: [{ q: '양도양수 창업의 장점은?', a: '실제 매출을 확인한 뒤 결정할 수 있고, 인테리어·설비·직원·단골을 그대로 이어받아 오픈 초기 공백이 없습니다. 신규 창업 대비 초기 투자와 시행착오를 줄일 수 있습니다.' }, { q: '양도양수 시 주의할 점은?', a: '임대차 계약 승계(건물주 동의), 창업비용 범위(시설·영업권 포함 여부), 미납 공과금·채무, 프랜차이즈 본사 승인 조건을 반드시 확인해야 합니다. 창업가이드 담당자가 체크리스트로 함께 확인합니다.' }, { q: '양도양수 창업은 어떤 순서로 진행하나요?', a: '매장 선택 → 담당 창업전문가 상담 → 매출 자료(POS·카드 매출·부가세 신고)와 임대 조건 확인 → 담당자 동행 현장 답사 → 창업비용·인수 조건 협의 → 건물주 동의와 프랜차이즈 본사 양수인 승인 → 계약·잔금·인수 순서입니다.' }, { q: '양도양수 매장이 많은 브랜드는 어디인가요?', a: `창업가이드 등록 기준 ${brands.slice(0, 6).map(([kk, n]) => `${kk}(${n}건)`).join(', ')} 순입니다. 브랜드별 페이지에서 매장별 창업비용·월매출·월수익을 비교할 수 있습니다.` }, { q: '양도양수 창업비용에는 무엇이 포함되나요?', a: '창업가이드에 표시한 창업비용은 운영 중인 매장(시설·집기·영업)을 인수하는 금액이며 임대보증금은 별도입니다. 본사 양수 교육비·승계 수수료와 첫 달 운영자금이 추가될 수 있어 담당자가 매장별 총액을 안내합니다.' }],
     };
-    out.push({ path: `/${k.slug}/`, priority: 0.9, changefreq: 'daily', ld: [ldList(k.kw, items, `/${k.slug}/`)], html: layout({ title: k.title + ' — 창업가이드', desc: leadMap[k.slug].slice(0, 155), path: `/${k.slug}/`, active: 'listings', keywords: [k.kw, `${k.kw} 비용`, `${k.kw} 추천`, `${k.kw} 매장`],
+    out.push({ path: `/${k.slug}/`, priority: 0.9, changefreq: 'daily', ld: [ldList(k.kw, items, `/${k.slug}/`)], html: layout({ title: (k.slug === 'transfer' ? `양도양수 창업 매장 ${items.length.toLocaleString('ko-KR')}건 | 메가커피·써브웨이·롯데리아 등 양도양수 창업비용·월수익 비교` : k.title) + ' — 창업가이드', desc: leadMap[k.slug].slice(0, 155), path: `/${k.slug}/`, active: 'listings', keywords: [k.kw, `${k.kw} 비용`, `${k.kw} 추천`, `${k.kw} 매장`],
       body: hubBody({ eyebrow: k.kw.toUpperCase(), h1: esc(k.h1), crumbs: [{ name: '홈', href: '/' }, { name: k.kw, href: `/${k.slug}/` }], filterLink: u(k.filter.code ? `/listings/?code=${k.filter.code}` : k.filter.kind ? `/listings/?kind=${k.filter.kind}` : '/listings/'), items, faq: faqMap[k.slug],
         lead: leadMap[k.slug], bullets: [`매장 ${items.length}건 · 평균 월매출 ${avg(items, 'sales') ? fmtMan(avg(items, 'sales')) : '-'} · 평균 월수익(세전) ${avg(items, 'profit') ? fmtMan(avg(items, 'profit')) : '-'}`, `창업비용 ${min(items, 'premium') ? `${fmtWon(min(items, 'premium'))}부터` : '협의'} (임대보증금 별도)`, `업종: ${kinds.slice(0, 6).map(([kk, n]) => `${kk} ${n}건`).join(', ')}`, brands.length ? `브랜드: ${brands.slice(0, 8).map(([kk, n]) => `${kk} ${n}건`).join(', ')}` : null].filter(Boolean),
-        sideChips: `<div class="chips" style="margin:14px 0">${THEMES.map(t => `<a class="chip" href="${u(`/theme/${t.slug}/`)}">${esc(t.name)}</a>`).join('')}${BUDGETS.map(b => `<a class="chip" href="${u(`/budget/${b.slug}/`)}">${esc(b.name)}</a>`).join('')}</div>` }) }) });
+        sideChips: `<div class="chips" style="margin:14px 0">${THEMES.map(t => `<a class="chip" href="${u(`/theme/${t.slug}/`)}">${esc(t.name)}</a>`).join('')}${BUDGETS.map(b => `<a class="chip" href="${u(`/budget/${b.slug}/`)}">${esc(b.name)}</a>`).join('')}</div>`, extra: k.slug === 'transfer' ? `<div class="viz-grid">${vizPanel('브랜드별 양도양수 매장 — 매장 수·평균 월매출·월수익', dataTable(SUMMARY_COLS, summaryRows(brandRows(items).slice(0, 12), brandHref)), { wide: true, note: '매장 수 많은 브랜드 순, 브랜드를 누르면 매장 목록' })}</div>` : '' }) }) });
   }
 
   // ---- 담당 전문가 ----
