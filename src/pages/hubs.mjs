@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs';
 import { PICKS, pickItems, themeItems as themeItemsOf, photoFirst, THEME_DETAIL, laborOf } from '../lib/picks.mjs';
 import { leadForm } from '../lib/lead.mjs';
 import { paybackMonths } from '../lib/text.mjs';
+import { costTeaser } from './costs.mjs';
 
 const WIDE = new Set(JSON.parse(readFileSync(new URL('../data/photo-wide.json', import.meta.url), 'utf-8')));
 const coverSeen = new Set(); const coverCache = {};
@@ -172,7 +173,7 @@ export function hubPages(ctx) {
       body: hubBody({ eyebrow: '브랜드별 창업', h1: `${esc(name)} 창업 매장 <span class="hl">${arr.length}건</span>`, crumbs: [{ name: '홈', href: '/' }, { name: '브랜드별', href: '/brand/' }, { name, href: `/brand/${b.slug}/` }], filterLink: u(`/listings/?brandSlug=${b.slug}`), items: arr, faq,
         lead: `${ctx.brandInfo?.[b.slug]?.intro ? ctx.brandInfo[b.slug].intro.trim() + ' ' : ''}${name} 창업은 신규 가맹보다 운영 중인 매장을 창업비용으로 인수하는 양도양수가 매출을 검증한 뒤 시작할 수 있어 안전합니다. 창업가이드에 등록된 ${name} 매장 ${arr.length}건의 핵심 숫자입니다.`,
         bullets: [`창업비용 범위: ${min(arr, 'premium') ? `${fmtWon(min(arr, 'premium'))} ~ ${fmtWon(max(arr, 'premium'))}` : '담당자 협의'} (임대보증금 별도)`, `월매출: 평균 ${avg(arr, 'sales') ? fmtMan(avg(arr, 'sales')) : '-'} · 월수익(세전): 평균 ${avg(arr, 'profit') ? fmtMan(avg(arr, 'profit')) : '-'}`, `지역: ${regions.slice(0, 8).map(([k, n]) => `${k} ${n}건`).join(', ')}`, `담당: ${[...new Set(arr.map(l => l.agentName))].filter(Boolean).slice(0, 6).join(', ')} 창업전문가`],
-        sideChips: `${brandLogoImg(b.slug, name, { h: 44, cls: 'brand-logo brand-logo--hero' })}<div class="chips" style="margin:14px 0">${regions.slice(0, 12).map(([k, n]) => `<a class="chip" href="${u(`/listings/?q=${encodeURIComponent(k.split(' ')[0] + ' ' + name)}`)}">${esc(k)} ${esc(name)}<small>${n}</small></a>`).join('')}</div>`,
+        sideChips: `${brandLogoImg(b.slug, name, { h: 44, cls: 'brand-logo brand-logo--hero' })}${costTeaser(b.slug, name)}<div class="chips" style="margin:14px 0">${regions.slice(0, 12).map(([k, n]) => `<a class="chip" href="${u(`/listings/?q=${encodeURIComponent(k.split(' ')[0] + ' ' + name)}`)}">${esc(k)} ${esc(name)}<small>${n}</small></a>`).join('')}</div>`,
         extra: brandViz(arr, b) + brandPosts(name), leadBox: leadForm({ preset: { brand: name }, title: `${name} 매장, 조건에 맞춰 찾아드립니다` }) }) }) });
   }
 

@@ -10,6 +10,8 @@ import { homePage } from './src/pages/home.mjs';
 import { photoFirst, themeItems } from './src/lib/picks.mjs';
 import { listingPage } from './src/pages/listing.mjs';
 import { hubPages } from './src/pages/hubs.mjs';
+import { costPages } from './src/pages/costs.mjs';
+import { BRAND_COSTS } from './src/data/brand-costs.mjs';
 import { miscPages } from './src/pages/misc.mjs';
 import { blogPages, loadPosts } from './src/pages/blog.mjs';
 
@@ -79,6 +81,7 @@ function emit(p, html, meta = {}) { pages.push({ path: p, html, ...meta }); }
 emit('/', homePage(ctx), { priority: 1.0, changefreq: 'daily' });
 for (const l of listingsActive) emit(`/listing/${l.id}/`, listingPage(l, ctx), { priority: 0.8, changefreq: 'weekly', lastmod: l.updatedAt, noindex: !!l.canonicalId || !!l.sample });
 for (const p of hubPages(ctx)) emit(p.path, p.html, p);
+for (const p of costPages(ctx)) emit(p.path, p.html, p);
 for (const p of miscPages(ctx)) emit(p.path, p.html, p);
 for (const p of blogPages(ctx)) emit(p.path, p.html, p);
 
@@ -159,6 +162,7 @@ fs.writeFileSync(path.join(DIST, 'robots.txt'), SITE.noindex
 // ---- llms.txt (AI 답변 엔진용 요약) — 예시 매장은 제외 ----
 const real = listings.filter(l => !l.sample);
 const realBrands = Object.entries(real.reduce((m, l) => { if (l.brandSlug) (m[l.brandSlug] ||= { name: l.brand, n: 0 }).n++; return m; }, {})).sort((a, b) => b[1].n - a[1].n);
+const costList = Object.entries(BRAND_COSTS).filter(([slug]) => ctx.byBrand[slug]);
 const contact = [SITE.phone ? `창업상담 ${SITE.phone}` : '', `온라인 문의 ${abs('/inquiry/')}`].filter(Boolean).join(' · ');
 const llms = [`# ${SITE.name}`, '',
   `> ${SITE.name}는 2014년부터 운영 중인 사업체(창업비용) 양도양수 전문 창업 컨설팅 회사입니다. 운영 중인 매장을 창업비용으로 인수하려는 예비 창업자에게 지역·브랜드·예산에 맞는 매장을 월매출·월수익·창업비용 숫자로 안내하고, 현장 답사부터 계약·본사 승인까지 담당자가 함께합니다. 부동산 중개대상물은 취급하지 않습니다.`, '',
@@ -169,6 +173,7 @@ const llms = [`# ${SITE.name}`, '',
   '## 주요 페이지', `- [전체 매장 검색](${abs('/listings/')})`, `- [창업 의뢰](${abs('/inquiry/')})`, `- [양도 의뢰](${abs('/sell/')})`, `- [자주 묻는 질문](${abs('/faq/')})`, `- [회사 소개](${abs('/about/')})`,
   ...CATEGORIES.map(c => `- [${c.name} 창업 매장](${abs(`/category/${c.slug}/`)})`), ...THEMES.map(t => `- [${t.name}](${abs(`/theme/${t.slug}/`)})`), ...BUDGETS.map(b => `- [창업비용 ${b.name} 매장](${abs(`/budget/${b.slug}/`)})`), ...KEYWORD_PAGES.map(k => `- [${k.kw}](${abs(`/${k.slug}/`)})`), '',
   ...(realBrands.length ? ['## 브랜드별', ...realBrands.slice(0, 40).map(([slug, b]) => `- [${b.name} 창업 매장 ${b.n}건](${abs(`/brand/${slug}/`)})`), ''] : []),
+  ...(costList.length ? ['## 브랜드별 창업비용(본사 안내·정보공개서·인수 비용 비교)', ...costList.map(([slug, c]) => `- [${ctx.brandNames[slug]} 창업비용](${abs(`/brand/${slug}/cost/`)}): ${c.short}`), ''] : []),
   '## 자주 묻는 질문', ...FAQ.map(f => `### ${f.q}\n${f.a}`), '',
   ...(posts.length ? ['## 창업 인사이트', ...posts.slice(0, 10).map(p => `- [${p.title}](${abs(`/blog/${p.slug}/`)})`)] : []),
 ].join('\n');

@@ -502,3 +502,29 @@ h1,h2,h3,h4{letter-spacing:-.015em}
 .post-links a{font-weight:700;color:inherit}
 .post-links a:hover{text-decoration:underline}
 @media (min-width:861px){.ftr__cols{grid-template-columns:repeat(5,1fr)}}
+
+/* 브랜드별 창업비용 페이지 */
+.cost{max-width:960px}
+.cost-meta{color:#555;font-size:.95rem;margin:8px 0 14px}
+.cost-sec{margin:38px 0 0}
+.cost-sec .h2{margin-bottom:14px}
+.cost-sec .h3{margin:20px 0 8px}
+.cost-sec > p{line-height:1.75;margin:12px 0 0}
+.cost-note{color:#555;font-size:.92rem;line-height:1.7;margin:10px 0 0}
+.cost-note a{text-decoration:underline}
+.cost-tbl tbody th,.cost-tbl tfoot th{font-size:.95rem;color:var(--ink);border-bottom:1px solid var(--line-2);padding:10px}
+.cost-tbl .num{text-align:right}
+.cost-tbl td.num:last-child{white-space:normal;min-width:110px}
+.cost-tbl tbody th small,.cost-tbl tfoot th small{font-weight:400}
+.cost-tbl tbody th{white-space:normal}
+.cost-tbl tfoot th,.cost-tbl tfoot td{font-weight:800;border-top:2px solid var(--ink);border-bottom:0;background:var(--yellow-pale)}
+.cost-tbl small{color:#555}
+.cost-note + .tbl-wrap{margin-top:22px}
+.cost-list{padding-left:20px;list-style:disc;line-height:1.8;margin:0}
+.cost-list--check{padding:0;list-style:none;display:grid;gap:8px}
+.cost-list--check li{display:flex;gap:8px}
+.cost-list--check svg{width:18px;height:18px;flex:none;margin-top:6px;color:var(--green)}
+.cost-teaser{display:flex;gap:16px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:var(--r);padding:18px 22px;margin:14px 0;background:#fff}
+.cost-teaser p{margin:0;line-height:1.65}
+.cost-teaser .btn{flex:none}
+@media (max-width:760px){.cost-teaser{flex-direction:column;align-items:stretch}.cost-tbl td,.cost-tbl th{padding:9px 6px}}
