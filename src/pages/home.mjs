@@ -1,4 +1,5 @@
 // 메인 — 기존 창업가이드 홈 구조(이미지 배너 롤링 → 업종별 베스트 → 테마별 → 카테고리별 인기상품 → 지역·예산 → 인기 프랜차이즈 → 고지)를 현대적으로 재구성
+import { guideHome } from './guide.mjs';
 import { SITE, SEO, CATEGORIES, THEMES, BUDGETS, HERO_SLIDES, POPULAR_BRANDS, FAQ, SIDO_ORDER } from '../data.mjs';
 import { layout, esc, u, abs, ICONS, ILLO, CAT_ILLO, badge, listingCard, skeletonCards, faqBlock, ctaBand, img, imgPath, brandLogoImg, rail, BUILD_ID } from '../lib/html.mjs';
 import { PICKS, pickItems, themeItems } from '../lib/picks.mjs';
@@ -161,7 +162,7 @@ export function homePage(ctx) {
   <div class="modal" id="modal-notice" aria-hidden="true" role="dialog" aria-labelledby="modal-notice-title"><div class="modal__panel"><button class="modal__close" type="button" data-modal-close aria-label="닫기">${ICONS.close}</button><h3 id="modal-notice-title" class="h3" style="margin-bottom:12px">창업가이드 고지 사항</h3>${SITE.legalNotice.map(p => `<p style="font-size:.92rem;color:var(--ink-2);line-height:1.7">${esc(p)}</p>`).join('')}</div><button class="modal__backdrop" type="button" data-modal-close aria-label="닫기"></button></div>`;
   const recent = `<section class="sec sec--tight"><div class="wrap"><span class="eyebrow">최근 본 매장</span><div class="chips" data-recent></div></div></section>`;
 
-  const body = hero + finder + hooks + best + themeSec + picksSec + catSecs + leadSec + regionSec + brandSec + statsSec + process + agentSec + blogSec + recent + ctaBand() + `<section class="sec"><div class="wrap">${faqBlock(FAQ)}</div></section>` + noticeSec;
+  const body = hero + finder + hooks + best + themeSec + picksSec + catSecs + leadSec + regionSec + brandSec + statsSec + process + guideHome() + agentSec + blogSec + recent + ctaBand() + `<section class="sec"><div class="wrap">${faqBlock(FAQ)}</div></section>` + noticeSec;
   const ld = [{ '@context': 'https://schema.org', '@type': 'ItemList', name: '창업 매장', itemListElement: latest.map((l, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(`/listing/${l.id}/`), name: l.title })) }];
   return layout({ title: SEO.homeTitle, desc: SEO.homeDesc, path: '/', body, active: 'home', ld, keywords: SEO.keywords, bodyClass: 'is-home' });
 }

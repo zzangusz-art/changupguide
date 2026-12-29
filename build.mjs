@@ -11,6 +11,7 @@ import { photoFirst, themeItems } from './src/lib/picks.mjs';
 import { listingPage } from './src/pages/listing.mjs';
 import { hubPages } from './src/pages/hubs.mjs';
 import { costPages } from './src/pages/costs.mjs';
+import { guidePages } from './src/pages/guide.mjs';
 import { BRAND_COSTS } from './src/data/brand-costs.mjs';
 import { miscPages } from './src/pages/misc.mjs';
 import { blogPages, loadPosts } from './src/pages/blog.mjs';
@@ -82,6 +83,7 @@ emit('/', homePage(ctx), { priority: 1.0, changefreq: 'daily' });
 for (const l of listingsActive) emit(`/listing/${l.id}/`, listingPage(l, ctx), { priority: 0.8, changefreq: 'weekly', lastmod: l.updatedAt, noindex: !!l.canonicalId || !!l.sample });
 for (const p of hubPages(ctx)) emit(p.path, p.html, p);
 for (const p of costPages(ctx)) emit(p.path, p.html, p);
+for (const p of guidePages(ctx)) emit(p.path, p.html, p);
 for (const p of miscPages(ctx)) emit(p.path, p.html, p);
 for (const p of blogPages(ctx)) emit(p.path, p.html, p);
 
@@ -170,10 +172,10 @@ const llms = [`# ${SITE.name}`, '',
   '## 서비스', '- 창업 의뢰(매수): 지역·업종·예산을 남기면 조건에 맞는 운영 중 매장을 추려 제안', '- 양도 의뢰(매도): 운영 중인 매장의 창업비용 평가, 매장 등록·광고, 양수인 연결', '- 진행: 상담 → 매장 제안 → 현장 답사 동행 → 조건 협의 → 계약 → 프랜차이즈 본사 승인·인수인계', '- 서울·경기·인천 중심, 카페·음식점·치킨/주점·스크린골프·판매업 등 업종 전반', '',
   '## 매장 정보 기준', `- ${PRICE_NOTICE}`, '- 월수익은 세전 기준이며 점주 인건비는 월지출에 포함하지 않음', '- 정확한 위치·상호는 양도인 보안을 위해 상담 후 안내',
   ...(real.length ? [`- 현재 공개 매장 ${real.length}건 (브랜드 ${realBrands.length}개)`] : ['- 매장은 담당자가 확인 후 순차 등록 중']), '',
-  '## 주요 페이지', `- [전체 매장 검색](${abs('/listings/')})`, `- [창업 의뢰](${abs('/inquiry/')})`, `- [양도 의뢰](${abs('/sell/')})`, `- [자주 묻는 질문](${abs('/faq/')})`, `- [회사 소개](${abs('/about/')})`,
+  '## 주요 페이지', `- [전체 매장 검색](${abs('/listings/')})`, `- [창업 의뢰](${abs('/inquiry/')})`, `- [양도 의뢰](${abs('/sell/')})`, `- [자주 묻는 질문](${abs('/faq/')})`, `- [회사 소개](${abs('/about/')})`, `- [창업 절차 8단계와 서류·신고 체크리스트](${abs('/guide/')})`,
   ...CATEGORIES.map(c => `- [${c.name} 창업 매장](${abs(`/category/${c.slug}/`)})`), ...THEMES.map(t => `- [${t.name}](${abs(`/theme/${t.slug}/`)})`), ...BUDGETS.map(b => `- [창업비용 ${b.name} 매장](${abs(`/budget/${b.slug}/`)})`), ...KEYWORD_PAGES.map(k => `- [${k.kw}](${abs(`/${k.slug}/`)})`), '',
   ...(realBrands.length ? ['## 브랜드별', ...realBrands.slice(0, 40).map(([slug, b]) => `- [${b.name} 창업 매장 ${b.n}건](${abs(`/brand/${slug}/`)})`), ''] : []),
-  ...(costList.length ? ['## 브랜드별 창업비용(본사 안내·정보공개서·인수 비용 비교)', ...costList.map(([slug, c]) => `- [${ctx.brandNames[slug]} 창업비용](${abs(`/brand/${slug}/cost/`)}): ${c.short}`), ''] : []),
+  ...(costList.length ? ['## 브랜드별 창업비용(본사 안내·정보공개서·인수 비용 비교)', `- [프랜차이즈 창업비용 비교표](${abs('/cost/')})`, `- [카페 창업비용 비교](${abs('/cost/cafe/')})`, `- [햄버거 창업비용 비교](${abs('/cost/burger/')})`, ...costList.map(([slug, c]) => `- [${ctx.brandNames[slug]} 창업비용](${abs(`/brand/${slug}/cost/`)}): ${c.short}`), ''] : []),
   '## 자주 묻는 질문', ...FAQ.map(f => `### ${f.q}\n${f.a}`), '',
   ...(posts.length ? ['## 창업 인사이트', ...posts.slice(0, 10).map(p => `- [${p.title}](${abs(`/blog/${p.slug}/`)})`)] : []),
 ].join('\n');
