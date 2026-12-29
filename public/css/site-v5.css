@@ -114,7 +114,7 @@
 .tbanner__in p{margin:0;font-size:1.22rem;font-weight:800;line-height:1.45}
 .tdetail{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}
 .tdetail > div{border:1px solid var(--line);border-radius:var(--r);padding:20px 22px;background:#fff}
-.tdetail h3{font-size:1.1rem;font-weight:900;margin:0 0 10px}
+.tdetail h2{font-size:1.1rem;font-weight:900;margin:0 0 10px}
 .tdetail ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
 .tdetail li{display:flex;gap:8px;font-size:1rem;line-height:1.5}
 .tdetail li svg{width:17px;height:17px;flex:none;margin-top:4px;color:var(--green)}
@@ -549,3 +549,8 @@ h1,h2,h3,h4{letter-spacing:-.015em}
 .kind-notes .h3{margin:0 0 8px}
 .kind-notes a:not(.btn){text-decoration:underline}
 @media (max-width:560px){.cost-tbl--fit{table-layout:fixed;width:100%}.cost-tbl--fit th,.cost-tbl--fit td,.cost-tbl--fit td.num:last-child{white-space:normal;min-width:0;font-size:.86rem;padding:9px 3px;word-break:keep-all;overflow-wrap:anywhere;line-height:1.45}.cost-tbl--fit thead th:first-child{width:27%}.cost-tbl--fit tbody th{font-size:.86rem}}
+.agent-more{margin-top:22px;border:1px solid var(--line);border-radius:var(--r);padding:0 18px;background:#fff}
+.agent-more summary{cursor:pointer;font-weight:800;min-height:52px;display:flex;align-items:center}
+.agent-more ul{columns:2;gap:24px;padding:0 0 16px;margin:0;list-style:none;font-size:.94rem;line-height:1.7}
+.agent-more li{break-inside:avoid}
+@media (max-width:760px){.agent-more ul{columns:1}.agent-more a{display:block;padding:6px 0}}

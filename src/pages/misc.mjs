@@ -50,7 +50,7 @@ export function miscPages(ctx) {
     </div></div>` }) });
 
   // ---- 회사 소개 ----
-  out.push({ path: '/about/', priority: 0.6, html: layout({ title: '회사 소개 | 창업가이드 — 2014년부터 양도양수 창업 컨설팅, 서울 송파구', desc: `창업가이드는 2014년부터 사업체(창업비용) 양도양수를 돕는 창업 컨설팅 회사입니다. 사업자등록번호 ${SITE.bizNo}, ${SITE.address}.`, path: '/about/', active: 'about',
+  out.push({ path: '/about/', priority: 0.6, html: layout({ title: '회사 소개 | 창업가이드 — 2014년부터 양도양수 창업 컨설팅, 서울 송파구', desc: `창업가이드는 2014년부터 운영 중인 매장의 양도양수를 돕는 창업 컨설팅 회사입니다. 사업자등록번호 ${SITE.bizNo}, ${SITE.address}.`, path: '/about/', active: 'about',
     ld: [{ '@context': 'https://schema.org', '@type': 'LocalBusiness', '@id': abs('/about/#business'), name: SITE.name, legalName: SITE.company, foundingDate: '2014-04-01', taxID: SITE.bizNo, url: abs('/'), ...(SITE.phone ? { telephone: SITE.phoneTel } : {}), image: abs('/og.png'), address: { '@type': 'PostalAddress', streetAddress: SITE.addressStreet, addressLocality: SITE.addressLocality, addressRegion: '서울특별시', addressCountry: 'KR' }, openingHoursSpecification: [{ '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], opens: '00:00', closes: '23:59' }], priceRange: '상담 무료', parentOrganization: { '@id': abs('/#org') } }],
     body: `<div class="wrap">${breadcrumb([{ name: '홈', href: '/' }, { name: '회사 소개', href: '/about/' }])}<section class="sec sec--tight" style="padding-top:6px"><p class="eyebrow">ABOUT</p><h1 class="h1">창업가이드는 <span class="hl">양도양수 창업</span>을 전문으로 합니다</h1>
       <div class="about-grid" style="margin-top:24px">
@@ -72,8 +72,8 @@ export function miscPages(ctx) {
     body: `<div class="wrap">${breadcrumb([{ name: '홈', href: '/' }, { name: '자주 묻는 질문', href: '/faq/' }])}<section class="sec sec--tight" style="padding-top:6px"><p class="eyebrow">FAQ</p><h1 class="h1">자주 묻는 질문</h1><div style="max-width:860px;margin-top:20px">${faqBlock(faqMore, { title: '양도양수 창업 Q&A' })}</div></section></div>${ctaBand()}` }) });
 
   // ---- 개인정보처리방침 / 이용약관 ----
-  const legal = (title, path, html) => ({ path, priority: 0.2, changefreq: 'yearly', html: layout({ title: `${title} — 창업가이드`, desc: `창업가이드 ${title}`, path, body: `<div class="wrap">${breadcrumb([{ name: '홈', href: '/' }, { name: title, href: path }])}<article class="article"><div class="article__head"><h1>${title}</h1></div><div class="prose">${html}</div></article></div>` }) });
-  out.push(legal('개인정보처리방침', '/privacy/', `
+  const legal = (title, path, desc, html) => ({ path, priority: 0.2, changefreq: 'yearly', html: layout({ title: `${title} — 창업가이드`, desc, path, body: `<div class="wrap">${breadcrumb([{ name: '홈', href: '/' }, { name: title, href: path }])}<article class="article"><div class="article__head"><h1>${title}</h1></div><div class="prose">${html}</div></article></div>` }) });
+  out.push(legal('개인정보처리방침', '/privacy/', '창업가이드가 창업 의뢰와 양도 의뢰, 문자 상담에서 수집하는 개인정보 항목과 이용 목적, 보유 기간과 파기, 열람·삭제 요청 방법을 안내합니다.', `
     <p>${esc(SITE.company)}(이하 "회사")는 창업가이드 홈페이지를 통해 수집하는 개인정보를 「개인정보 보호법」에 따라 다음과 같이 처리합니다.</p>
     <h3>1. 수집 항목과 목적</h3><ul><li>창업 의뢰·양도 의뢰·문자 상담 신청: 이름, 휴대폰 번호, 희망 조건(지역·브랜드·예산 등), 남긴 말씀 — 상담 연결과 매장 안내 목적</li><li>담당자 전화 연결 시: 열람한 매장 번호와 접속 시각(단말 정보 포함) — 담당자에게 상담 맥락을 전달하기 위한 목적. 고객의 전화번호는 수집하지 않으며, 통화는 고객 단말에서 직접 발신됩니다.</li><li>홈페이지 이용 기록(접속 로그, 쿠키): 서비스 개선 목적</li></ul>
     <h3>2. 보유 기간</h3><p>상담 신청 정보는 접수일로부터 1년간 보관 후 파기합니다. 계약이 진행된 경우 관련 법령에 따른 기간 동안 보관합니다.</p>
@@ -82,7 +82,7 @@ export function miscPages(ctx) {
     <h3>5. 정보주체의 권리</h3><p>이용자는 언제든지 개인정보 열람·정정·삭제·처리정지를 요청할 수 있습니다. 요청: ${SITE.phone ? `창업상담 ${esc(SITE.phone)} 또는 ` : ''}온라인 문의</p>
     <h3>6. 개인정보 보호책임자</h3><p>${esc(SITE.ceo)} (대표) · ${esc(SITE.company)}${SITE.phone ? ` 창업상담 ${esc(SITE.phone)}` : ' (온라인 문의로 접수)'}</p>
     <h3>7. 고지</h3><p>이 방침은 ${ctx.today}부터 적용됩니다. 변경 시 홈페이지에 공지합니다.</p>`));
-  out.push(legal('이용약관', '/terms/', `
+  out.push(legal('이용약관', '/terms/', '창업가이드의 매장 정보 게재와 상담 연결 서비스의 성격, 매장 정보의 기준, 회사와 이용자의 책임 범위를 정한 이용약관입니다.', `
     <h3>제1조 (목적)</h3><p>이 약관은 ${esc(SITE.company)}(이하 "회사")가 운영하는 창업가이드 홈페이지(이하 "사이트")의 이용 조건과 절차, 회사와 이용자의 권리·의무를 정합니다.</p>
     <h3>제2조 (서비스의 성격)</h3><p>회사는 사업체(창업비용) 양도양수 정보를 게재하고 상담을 연결하는 서비스를 제공합니다. 회사는 「공인중개사법」상 중개대상물을 취급하지 않으며, 사이트에 게재된 사업체는 중개대상물이 아닙니다.</p>
     <h3>제3조 (정보의 정확성)</h3><p>사이트의 매장 정보는 양도인·프랜차이즈·제휴업체가 제공하거나 회사가 수집한 자료를 기준으로 작성됩니다. 회사는 정보의 정확성·안정성을 보장하지 않으며, 이용자는 계약 전 현장 확인과 자료 검증을 거쳐야 합니다. 월매출·월수익은 세전 기준이며 점주 인건비를 포함하지 않습니다.</p>

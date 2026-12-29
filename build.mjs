@@ -102,6 +102,12 @@ const URL_RENAME = {};
 }
 const RENAME_RE = Object.keys(URL_RENAME).length ? new RegExp(Object.keys(URL_RENAME).sort((a, b) => b.length - a.length).map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g') : null;
 const renameUrls = s => RENAME_RE ? s.replace(RENAME_RE, m => URL_RENAME[m]) : s;
+// 거래가 끝나 사라진 매장을 가리키는 글 속 링크는 글자만 남긴다(404 링크 방지)
+{
+  const live = new Set(pages.map(p => p.path)); let cut = 0;
+  for (const p of pages) p.html = p.html.replace(/<a [^>]*href="[^"]*?(\/listing\/[^/"]+\/)"[^>]*>([^<]*)<\/a>/g, (m, path, text) => live.has(path) ? m : (cut++, text));
+  if (cut) console.log(`[link] 종료된 매장 링크 ${cut}개를 글자로 바꿈`);
+}
 if (RENAME_RE) for (const p of pages) { p.path = renameUrls(p.path); p.html = renameUrls(p.html); }
 
 for (const p of pages) {
@@ -167,7 +173,7 @@ const realBrands = Object.entries(real.reduce((m, l) => { if (l.brandSlug) (m[l.
 const costList = Object.entries(BRAND_COSTS).filter(([slug]) => ctx.byBrand[slug]);
 const contact = [SITE.phone ? `창업상담 ${SITE.phone}` : '', `온라인 문의 ${abs('/inquiry/')}`].filter(Boolean).join(' · ');
 const llms = [`# ${SITE.name}`, '',
-  `> ${SITE.name}는 2014년부터 운영 중인 사업체(창업비용) 양도양수 전문 창업 컨설팅 회사입니다. 운영 중인 매장을 창업비용으로 인수하려는 예비 창업자에게 지역·브랜드·예산에 맞는 매장을 월매출·월수익·창업비용 숫자로 안내하고, 현장 답사부터 계약·본사 승인까지 담당자가 함께합니다. 부동산 중개대상물은 취급하지 않습니다.`, '',
+  `> ${SITE.name}는 2014년부터 서울·경기·인천에서 운영 중인 매장의 양도양수를 전문으로 해 온 창업 컨설팅 회사입니다. 운영 중인 매장을 창업비용으로 인수하려는 예비 창업자에게 지역·브랜드·예산에 맞는 매장을 월매출·월수익·창업비용 숫자로 안내하고, 현장 답사부터 계약·본사 승인까지 담당자가 함께합니다. 부동산 중개대상물은 취급하지 않습니다.`, '',
   '## 회사 정보', `- 상호: ${SITE.company} (대표 ${SITE.ceo})`, `- 사업자등록번호: ${SITE.bizNo}`, `- 업태/종목: ${SITE.bizType}`, `- 주소: ${SITE.address}`, `- 개업: 2014년`, `- 문의: ${contact}`, `- 웹사이트: ${abs('/')}`, '',
   '## 서비스', '- 창업 의뢰(매수): 지역·업종·예산을 남기면 조건에 맞는 운영 중 매장을 추려 제안', '- 양도 의뢰(매도): 운영 중인 매장의 창업비용 평가, 매장 등록·광고, 양수인 연결', '- 진행: 상담 → 매장 제안 → 현장 답사 동행 → 조건 협의 → 계약 → 프랜차이즈 본사 승인·인수인계', '- 서울·경기·인천 중심, 카페·음식점·치킨/주점·스크린골프·판매업 등 업종 전반', '',
   '## 매장 정보 기준', `- ${PRICE_NOTICE}`, '- 월수익은 세전 기준이며 점주 인건비는 월지출에 포함하지 않음', '- 정확한 위치·상호는 양도인 보안을 위해 상담 후 안내',

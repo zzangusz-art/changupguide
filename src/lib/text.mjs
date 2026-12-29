@@ -163,8 +163,11 @@ export function makeTitle(l) {
   return parts.join(' ');
 }
 export function makeSeoTitle(l) {
-  const t = l.titleManual && l.title ? l.title : makeTitle(l);
-  return `${t} | 창업가이드 양도양수 매장 No.${l.id}`;
+  if (l.titleManual && l.title) return `${l.title} | No.${l.id} — 창업가이드`;
+  // 지역·브랜드·양도양수를 앞에 두고 65자 안으로(검색 결과에서 잘리지 않게)
+  const loc = [l.sido, l.gugun, l.dong].filter(Boolean).join(' '), b = l.brand || l.kindLabel || l.kind2 || l.kind1 || '매장';
+  const bits = [l.sales ? `월매출 ${fmtMan(l.sales)}` : '', l.premium ? `창업비용 ${fmtWon(l.premium)}` : '창업비용 협의'].filter(Boolean);
+  return `${loc} ${b} 양도양수 | ${bits.join('·')} No.${l.id} — 창업가이드`;
 }
 export function makeDesc(l) {
   const loc = [l.sido, l.gugun, l.dong].filter(Boolean).join(' ');
@@ -174,7 +177,7 @@ export function makeDesc(l) {
   if (l.profit) bits.push(`월수익(세전) ${fmtMan(l.profit)}`);
   bits.push(l.premium ? `창업비용 ${fmtWon(l.premium)}` : '창업비용 협의');
   if (l.areaM2) bits.push(`면적 ${l.areaM2}㎡`);
-  return `${loc} ${b} 양도양수 창업 매장. ${bits.join(', ')}. 담당 창업전문가 ${l.agentName || ''}에게 바로 전화 연결. 임대보증금 별도, 정확한 위치는 상담 후 안내.`;
+  return `${loc} ${b} 양도양수 창업 매장. ${bits.join(', ')}. 담당 창업전문가 ${l.agentName || ''}에게 바로 전화 연결. 임대보증금 별도, 정확한 위치는 상담 후 안내. 매장번호 ${l.id}.`;
 }
 
 // 제목에서 셀링포인트 태그 추출 → 스티커 배지
