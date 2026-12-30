@@ -193,28 +193,55 @@ function countUp(el) {
 }
 
 // ---------- 통화 연결 ----------
+// 휴대폰: tel: 로 바로 연결. 웹페이지는 통화 여부를 직접 알 수 없어, 전화 앱으로 넘어간 때(leave)와 돌아온 때(back)를 서버에 알린다.
+//   서버는 잠시 기다렸다가 돌아오지 않았을 때만(=통화 중) 담당자에게 매장 링크 문자를 보낸다. 아이폰은 [통화] 확인 창에서 취소하면 leave 자체가 없다.
+// PC: 통화 앱(휴대폰과 연결 등)을 바로 열고, 담당자 번호와 휴대폰으로 찍는 QR을 함께 보여 준다. 입력받는 것 없음.
+const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const IS_PHONE = IS_IOS || /Android|Mobile/i.test(navigator.userAgent);
+let dial = null;
 function initCall() {
+  document.addEventListener('pointerdown', () => { if (dial && !dial.left) dial = null; }, true); // 전화 앱으로 가지 않고 화면을 다시 만짐 = 취소
   document.addEventListener('click', e => {
     const a = e.target.closest('[data-call]'); if (!a) return;
-    const listingId = a.dataset.call; const agentId = a.dataset.agent; const phone = a.dataset.phone; const title = a.dataset.title || document.title;
-    const payload = { listingId, agentId, phone, title, url: location.href.split('#')[0], ua: navigator.userAgent, at: new Date().toISOString() };
-    // PC는 tel: 통화가 안 되므로 고객 이름·연락처를 받아 담당자에게 매장 정보와 함께 문자로 (접수 시 /api/inquiries type=call)
-    const f = $('#modal-callback form');
-    if (!/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) && f) {
-      e.preventDefault(); f.listingId.value = listingId || ''; f.agentId.value = agentId || '';
-      $('[data-call-ctx]', f).textContent = listingId ? `문의 매장: No.${listingId} ${a.dataset.title || ''}`.trim() : '';
-      track('open_call_form', { listing_id: listingId || '' }); openModal('modal-callback'); return;
-    }
-    store.push('calls', payload, 100);
-    beacon('/api/call-events', payload);
+    const listingId = a.dataset.call, title = a.dataset.title || '';
+    if (!IS_PHONE) { openContact('call', { phone: a.dataset.phone, listingId, title }); return; }
+    dial = { at: Date.now(), left: false, payload: { cid: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12), listingId, agentId: a.dataset.agent, title: title || document.title, url: location.href.split('#')[0], ua: navigator.userAgent, ios: IS_IOS } };
   });
+  document.addEventListener('visibilitychange', () => {
+    if (!dial) return;
+    if (document.visibilityState === 'hidden') {
+      if (dial.left) return;
+      if (Date.now() - dial.at > 30000) { dial = null; return; }
+      dial.left = true; store.push('calls', { ...dial.payload, at: new Date().toISOString() }, 100); beacon('/api/call-events', { ...dial.payload, ev: 'leave' });
+    } else if (dial.left) { beacon('/api/call-events', { cid: dial.payload.cid, ev: 'back' }); dial = null; }
+  });
+}
+// ---------- PC 전화·문자 안내 창 ----------
+async function openContact(kind, { phone, listingId, title, text = '' }) {
+  const m = $('#modal-contact'); if (!m || !phone) return; const sms = kind === 'sms', tel = String(phone).replace(/[^\d+]/g, '');
+  $('[data-ct-eyebrow]', m).textContent = sms ? '문자 상담' : '담당자 전화 연결';
+  $('[data-ct-title]', m).textContent = sms ? '휴대폰으로 QR을 찍으면 문자 창이 열립니다' : '담당자에게 바로 전화하세요';
+  $('[data-ct-lead]', m).textContent = sms ? '받는 사람과 매장 정보가 미리 채워집니다. 보내기만 누르시면 됩니다.' : '이 PC에 연결된 통화 앱이 있으면 바로 열립니다. 없으면 휴대폰 카메라로 QR을 찍어 주세요.';
+  $('[data-ct-ctx]', m).textContent = listingId ? `문의 매장: No.${listingId} ${title || ''}`.trim() : '';
+  $('[data-ct-phone]', m).textContent = phone;
+  $('[data-ct-copy]', m).onclick = () => { copy(phone); toast(`전화번호 복사 완료: ${phone}`, 'ok'); };
+  const box = $('[data-ct-qr]', m); box.innerHTML = ''; openModal('modal-contact');
+  try { const { qrSvg } = await import(`./qr.js${new URL(import.meta.url).search}`); box.innerHTML = qrSvg(sms ? `SMSTO:${tel}:${text}` : `tel:${tel}`, sms ? '문자 보내기 QR 코드' : '전화 걸기 QR 코드'); } catch {}
 }
 function copy(t) { try { navigator.clipboard.writeText(t); } catch {} }
 
-// ---------- 문자 상담 모달 ----------
+// ---------- 문자 상담 ----------
+// 고객 휴대폰의 문자 앱을 담당자 번호·매장 정보가 채워진 상태로 연다 → 고객 번호로 담당자에게 바로 전송(이름·번호 입력 없음).
+// 담당자 번호가 없는 매장만 예전처럼 신청 창(#modal-sms)을 연다.
 function initSms() {
   document.addEventListener('click', e => {
-    const b = e.target.closest('[data-sms]'); if (!b) return; e.preventDefault();
+    const b = e.target.closest('[data-sms]'); if (!b) return;
+    if (b.dataset.phone) {
+      const id = b.dataset.sms, text = id ? `[창업가이드] No.${id} ${b.dataset.title || ''}\n이 매장 상담 요청드립니다.\n${location.origin}${CU.base}/listing/${id}/` : `[창업가이드] ${b.dataset.agentName || '담당자'}님, 창업 상담 요청드립니다.`;
+      if (IS_PHONE) { b.href = `sms:${b.dataset.phone.replace(/[^\d+]/g, '')}${IS_IOS ? '&' : '?'}body=${encodeURIComponent(text)}`; return; }
+      e.preventDefault(); openContact('sms', { phone: b.dataset.phone, listingId: id, title: b.dataset.title, text: id ? `[창업가이드] No.${id} 매장 상담 요청드립니다. ${location.origin}${CU.base}/listing/${id}/` : text }); return;
+    }
+    e.preventDefault();
     const f = $('#modal-sms form'); if (!f) return;
     f.listingId.value = b.dataset.sms || ''; f.agentId.value = b.dataset.agent || '';
     const ctx = $('[data-sms-ctx]', f); ctx.textContent = b.dataset.title ? `문의 매장: No.${b.dataset.sms} ${b.dataset.title}` : (b.dataset.agentName ? `담당: ${b.dataset.agentName} 창업전문가` : '');
@@ -371,6 +398,6 @@ function track(name, params = {}, naverCnv = 0) {
 }
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href^="tel:"]'); if (a) track('click_call', { listing_id: a.dataset.call || '', link_text: (a.textContent || '').trim().slice(0, 40) }, 4);
-  const sms = e.target.closest('[data-sms]'); if (sms) track('open_sms_form', { listing_id: sms.dataset.sms || '' });
+  const sms = e.target.closest('[data-sms]'); if (sms) track(sms.dataset.phone ? 'click_sms' : 'open_sms_form', { listing_id: sms.dataset.sms || '' });
   const k = e.target.closest('a[href*="kakao"], a[href*="pf.kakao"]'); if (k) track('click_kakao', {});
 }, true);

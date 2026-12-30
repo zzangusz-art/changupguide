@@ -47,6 +47,6 @@ export function agentCard(a, ctx, { compact = false } = {}) {
     <p class="spec-line"><b>전문 분야</b> ${p.specialties.length ? `${esc(p.specialties.join(' · '))} 등` : '양도양수 전반'}</p>
     <p class="spec-line"><b>담당 지역</b> ${p.regions.length ? esc(p.regions.map(r => r.k).join(' · ')) : esc(p.sidos.map(s => s.k).join(' · ') || '서울·경기·인천')}</p>
 
-    ${compact ? '' : `<div class="btns"><a class="btn btn--call btn--sm" href="tel:${esc(phoneTel(a.mobile))}" data-call="" data-agent="${esc(a.id)}" data-phone="${esc(a.mobile)}">${ICONS.phone}${esc(a.mobile)}</a><button class="btn btn--sm" type="button" data-sms="" data-agent="${esc(a.id)}" data-agent-name="${esc(a.name)}">${ICONS.sms}문자</button></div>`}
+    ${compact ? '' : `<div class="btns"><a class="btn btn--call btn--sm" href="tel:${esc(phoneTel(a.mobile))}" data-call="" data-agent="${esc(a.id)}" data-phone="${esc(a.mobile)}">${ICONS.phone}${esc(a.mobile)}</a><a class="btn btn--sm" href="sms:${esc(phoneTel(a.mobile))}" data-sms="" data-agent="${esc(a.id)}" data-agent-name="${esc(a.name)}" data-phone="${esc(a.mobile)}">${ICONS.sms}문자</a></div>`}
   </div>`;
 }

@@ -436,6 +436,29 @@ const pub = a => a && ({ id: a.id, name: a.name, role: a.role, mobile: a.mobile,
 const fixWords = l => { for (const k of ['title', 'summary', 'description', 'titleRaw']) if (typeof l[k] === 'string') l[k] = l[k].split('권리금').join('창업비용').replace(/매물로/g, '매장으로').replace(/매물/g, '매장'); return l; };
 const canEdit = (u, l) => u.isAdmin || l.agentId === u.id || (l.createdBy === u.id && !l.agentId);
 
+// ---------- 통화 알림 ----------
+// 아이폰은 확인 창에서 [통화]를 눌러야 화면이 넘어가므로 짧게, 안드로이드는 번호판만 열리므로 걸지 않고 돌아올 시간을 둔다(밀리초)
+const CALL_WAIT = { ios: Number(process.env.CALL_WAIT_IOS || 3000), android: Number(process.env.CALL_WAIT_ANDROID || 15000) };
+async function settleCall(id) {
+  try {
+    const c = q1("SELECT * FROM calls WHERE id=? AND smsStatus='pending'", id); if (!c) return;
+    run("UPDATE calls SET smsStatus='sending' WHERE id=?", id);
+    const site = (process.env.SITE_URL || '').replace(/\/$/, '');
+    const when = new Date(c.createdAt).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', hour12: false, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const known = c.listingId && q1('SELECT 1 FROM listings WHERE id=?', c.listingId);
+    const text = known ? `[창업가이드] 고객이 아래 매장을 보고 전화를 걸었습니다.\n\nNo.${c.listingId} ${c.title}\n${site}${BASE}/listing/${c.listingId}/\n\n${when}` : `[창업가이드] 고객이 담당자 페이지를 보고 전화를 걸었습니다.\n${when}`;
+    // 같은 기기가 1분 안에 같은 매장으로 다시 걸면 문자는 한 번만
+    const again = q1("SELECT 1 FROM calls WHERE id!=? AND agentId=? AND listingId=? AND ua=? AND smsStatus='sent' AND createdAt>?", id, c.agentId, c.listingId, c.ua, new Date(new Date(c.createdAt).getTime() - 60000).toISOString());
+    const sms = again ? { ok: true, detail: '1분 안에 다시 걸어 문자는 한 번만 보냄' } : c.phone ? await sendSms(c.phone, text) : { ok: false, detail: '담당자 없음' };
+    run('UPDATE calls SET smsStatus=?, smsDetail=? WHERE id=?', sms.ok ? 'sent' : 'failed', sms.detail, id);
+  } catch (e) { console.log('[call] 통화 알림 실패', e.message); try { run("UPDATE calls SET smsStatus='failed', smsDetail=? WHERE id=?", String(e.message).slice(0, 200), id); } catch {} }
+}
+// 확인하는 사이 서버가 다시 켜졌으면: 10분 안의 것만 이어서 보내고 나머지는 닫음
+function resumeCalls() {
+  run("UPDATE calls SET smsStatus='failed', smsDetail='서버 재시작으로 확인하지 못함' WHERE smsStatus='sending' OR (smsStatus='pending' AND createdAt<?)", new Date(Date.now() - 600000).toISOString());
+  for (const c of q("SELECT id FROM calls WHERE smsStatus='pending'")) setTimeout(() => settleCall(c.id), CALL_WAIT.android);
+}
+
 // ---------- 라우팅 ----------
 async function api(req, res, url) {
   const p = url.pathname.replace(/^\/api/, ''); const m = req.method; const me = user(req);
@@ -444,18 +467,16 @@ async function api(req, res, url) {
   const body = m === 'POST' || m === 'PUT' ? await readBody(req) : {};
 
   // --- 공개 ---
+  // 전화 연결: 고객이 전화 앱으로 넘어가면(leave) 대기로 적고, 기다리는 동안 돌아오면(back) 통화로 이어지지 않은 것으로 보고 문자를 보내지 않음
   if (p === '/call-events' && m === 'POST') {
+    const cid = /^c[a-z0-9]{10,40}$/.test(String(body.cid || '')) ? String(body.cid) : '';
+    if (body.ev === 'back') { if (cid) run("UPDATE calls SET smsStatus='canceled', smsDetail='전화를 걸지 않고 돌아와 문자를 보내지 않음' WHERE id=? AND smsStatus='pending'", cid); return json(res, 200, { ok: true }); }
+    const id = cid || uid('c'); if (q1('SELECT 1 FROM calls WHERE id=?', id)) return json(res, 200, { ok: true });
     const l = body.listingId ? q1('SELECT data FROM listings WHERE id=?', String(body.listingId)) : null; const ld = l ? JSON.parse(l.data) : null;
     const agent = q1('SELECT * FROM agents WHERE id=?', body.agentId || (ld && ld.agentId) || '') || (ld ? q1('SELECT * FROM agents WHERE mobile=?', ld.agentPhone) : null);
-    const id = uid('c'); const t = now();
-    const site = (process.env.SITE_URL || '').replace(/\/$/, '');
-    const when = new Date().toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', hour12: false, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-    const text = ld ? `[창업가이드] 고객이 아래 매장을 보고 전화 연결을 눌렀습니다.\n\nNo.${ld.id} ${ld.title}\n${site}${BASE}/listing/${ld.id}/\n\n${when}` : `[창업가이드] 고객이 담당자 페이지에서 전화 연결을 눌렀습니다.\n${when}`;
-    const ua = String(body.ua || '').slice(0, 200); // 같은 기기에서 1분 안에 같은 버튼을 다시 누르면 문자는 한 번만
-    const again = agent && q1("SELECT 1 FROM calls WHERE agentId=? AND listingId=? AND ua=? AND smsStatus='sent' AND createdAt>?", agent.id, String(body.listingId || ''), ua, new Date(Date.now() - 60000).toISOString());
-    const sms = again ? { ok: true, detail: '1분 안에 다시 눌러 문자는 한 번만 보냄' } : agent ? await sendSms(agent.mobile, text) : { ok: false, detail: '담당자 없음' };
-    run('INSERT INTO calls(id,listingId,agentId,phone,title,url,ua,smsStatus,smsDetail,createdAt) VALUES(?,?,?,?,?,?,?,?,?,?)', id, String(body.listingId || ''), agent ? agent.id : '', agent ? agent.mobile : '', ld ? ld.title : (body.title || ''), body.url || '', ua, sms.ok ? 'sent' : 'failed', sms.detail, t);
-    return json(res, 200, { ok: true, sms: sms.ok });
+    run('INSERT INTO calls(id,listingId,agentId,phone,title,url,ua,smsStatus,smsDetail,createdAt) VALUES(?,?,?,?,?,?,?,?,?,?)', id, String(body.listingId || '').slice(0, 20), agent ? agent.id : '', agent ? agent.mobile : '', String(ld ? ld.title : (body.title || '')).slice(0, 200), String(body.url || '').slice(0, 300), String(body.ua || '').slice(0, 200), 'pending', '통화로 이어지는지 확인 중', now());
+    setTimeout(() => settleCall(id), body.ios === true ? CALL_WAIT.ios : CALL_WAIT.android);
+    return json(res, 200, { ok: true });
   }
   if (p === '/seen' && m === 'POST') { try { recordVisit(req, body, me); } catch (e) { console.log('[visits] 기록 실패', e.message); } res.writeHead(204, { 'Cache-Control': 'no-store' }); return res.end(); }
   if (p === '/visits' && m === 'GET') { if (!needAdmin()) return; return json(res, 200, visitStats(url.searchParams)); }
@@ -719,5 +740,5 @@ async function handle(req, res) {
 }
 // 요청 하나에서 오류가 나도 응답만 실패로 돌려주고 서버는 계속 운영
 const server = http.createServer((req, res) => { handle(req, res).catch(e => { console.log('[error] request', req.method, String(req.url).slice(0, 200), e && e.stack || e); try { if (!res.headersSent) res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end(); } catch {} }); });
-server.listen(PORT, () => { console.log(`창업가이드 ${STATIC_ONLY ? '정적 미리보기' : 'API+정적'} 서버: http://localhost:${PORT}${BASE}/  (dist: ${fs.existsSync(DIST) ? 'ok' : '없음 — node build.mjs 먼저'})`); setTimeout(boot, 300); });
+server.listen(PORT, () => { console.log(`창업가이드 ${STATIC_ONLY ? '정적 미리보기' : 'API+정적'} 서버: http://localhost:${PORT}${BASE}/  (dist: ${fs.existsSync(DIST) ? 'ok' : '없음 — node build.mjs 먼저'})`); setTimeout(boot, 300); if (!STATIC_ONLY) try { resumeCalls(); } catch (e) { console.log('[call]', e.message); } });
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { console.log(`[server] ${sig} — DB 정리 후 종료`); server.close(); try { if (db) { db.exec('PRAGMA wal_checkpoint(TRUNCATE)'); db.close(); } } catch {} process.exit(0); });

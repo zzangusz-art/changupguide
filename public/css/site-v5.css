@@ -554,3 +554,11 @@ h1,h2,h3,h4{letter-spacing:-.015em}
 .agent-more ul{columns:2;gap:24px;padding:0 0 16px;margin:0;list-style:none;font-size:.94rem;line-height:1.7}
 .agent-more li{break-inside:avoid}
 @media (max-width:760px){.agent-more ul{columns:1}.agent-more a{display:block;padding:6px 0}}
+
+/* PC 전화·문자 안내 창 */
+.contact__lead{font-size:.88rem;margin:6px 0 12px}
+.contact{display:flex;gap:20px;align-items:center;margin-top:16px}
+.contact__qr{flex:none;width:172px;height:172px;border:1px solid var(--line,#e3e3e3);border-radius:12px;overflow:hidden;background:#fff}
+.contact__qr svg{display:block;width:100%;height:100%}
+.contact__num{display:block;font-size:1.45rem;font-weight:800;letter-spacing:-.01em;white-space:nowrap;margin:2px 0 12px}
+@media(max-width:460px){.contact{flex-direction:column;align-items:flex-start}}
