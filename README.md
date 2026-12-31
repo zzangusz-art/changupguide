@@ -11,7 +11,7 @@ src/lib/text.mjs     자동 제목·검색 해석(지역+브랜드+예산)·금�
 src/lib/html.mjs     레이아웃·컴포넌트·JSON-LD
 src/pages/*.mjs      홈 / 매장 상세 / 허브(브랜드·지역·테마·예산·업종·키워드·담당자) / 회사·의뢰·FAQ / 블로그
 src/data/*.json      listings.json(1,939건) · agents.json(20명)  ← 서버 모드에서는 SQLite가 원본, 저장 시 여기로 내보냄
-content/posts/*.json 창업 인사이트 글 (하루 3편 자동 생성)
+content/posts/*.json 창업 인사이트 글 (주 2편 월·목 자동 발행, 주제: tools/deep_topics.mjs)
 public/              CSS·JS·사진(photos/, photos/thumb/)·OG·로고
 admin/               관리자 SPA (index.html, admin.js, api.js) — 서버 없으면 데모 모드
 tools/               import_legacy.mjs(기존 사이트 이관) · make_posts.mjs(글 생성) · photos.py(사진 수집) · brand_images.py(OG) · check_links.mjs
@@ -23,7 +23,7 @@ tools/               import_legacy.mjs(기존 사이트 이관) · make_posts.mj
 node build.mjs                                    # dist/ 생성 (env: SITE_URL, SITE_BASE, NOINDEX, API_URL, CNAME)
 node server.mjs --static                          # dist 미리보기  http://localhost:8787
 node server.mjs                                   # 운영 서버 (관리자 API, data/app.db)
-node tools/make_posts.mjs --count 3               # 오늘 글 3편 생성
+node tools/make_guides.mjs --count 1              # 다음 심화 글 1편 생성
 node tools/check_links.mjs                        # 내부 링크 검사
 ```
 

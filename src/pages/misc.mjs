@@ -66,7 +66,7 @@ export function miscPages(ctx) {
   // ---- FAQ ----
   const faqMore = [...FAQ,
     { q: '매장 검색은 어떻게 하나요?', a: '검색창에 "인천 메가커피"처럼 지역과 브랜드를 함께 입력하면 두 조건을 모두 만족하는 매장만 보여줍니다. "강남 카페 1억 이하"처럼 예산도 함께 쓸 수 있고, 검색 페이지의 지역·브랜드·예산·업종·테마 필터로도 좁힐 수 있습니다.' },
-    { q: '사이트의 매장 정보는 얼마나 자주 갱신되나요?', a: '담당 창업전문가가 매장을 직접 등록·수정하며, 계약이 진행 중이거나 양도가 완료된 매장은 바로 비공개 처리됩니다. 창업 인사이트 글은 매일 3편씩 발행됩니다.' },
+    { q: '사이트의 매장 정보는 얼마나 자주 갱신되나요?', a: '담당 창업전문가가 매장을 직접 등록·수정하며, 계약이 진행 중이거나 양도가 완료된 매장은 바로 비공개 처리됩니다. 창업 인사이트 글은 매주 월요일과 목요일에 발행됩니다.' },
   ];
   out.push({ path: '/faq/', priority: 0.7, html: layout({ title: '자주 묻는 질문 | 양도양수 창업 비용·창업비용·절차 Q&A — 창업가이드', desc: '양도양수 창업에서 가장 많이 묻는 질문. 창업비용과 보증금의 차이, 월수익 계산 기준, 위치가 표시되지 않는 이유, 상담 방법, 프랜차이즈 승인 절차.', path: '/faq/', active: 'faq',
     body: `<div class="wrap">${breadcrumb([{ name: '홈', href: '/' }, { name: '자주 묻는 질문', href: '/faq/' }])}<section class="sec sec--tight" style="padding-top:6px"><p class="eyebrow">FAQ</p><h1 class="h1">자주 묻는 질문</h1><div style="max-width:860px;margin-top:20px">${faqBlock(faqMore, { title: '양도양수 창업 Q&A' })}</div></section></div>${ctaBand()}` }) });

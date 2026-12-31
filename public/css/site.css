@@ -415,6 +415,7 @@ dl,dd,dt{margin:0}
 .article .prose table{width:100%;border-collapse:collapse;font-size:.92rem;margin:12px 0}
 .article .prose th,.article .prose td{border-bottom:1px solid var(--line);padding:10px 12px;text-align:left}
 .article .prose th{background:var(--bg-2);font-weight:700}
+@media(max-width:640px){.article .prose table{display:block;overflow-x:auto;font-size:.86rem}.article .prose th,.article .prose td{padding:9px 8px}}
 .article .prose blockquote{margin:16px 0;padding:14px 18px;background:var(--yellow-pale);border-left:4px solid var(--yellow);border-radius:0 10px 10px 0;font-weight:500;color:var(--ink)}
 .toc{background:var(--bg-2);border-radius:var(--r-sm);padding:16px 20px;margin-bottom:20px}
 .toc ol{list-style:decimal;padding-left:20px}

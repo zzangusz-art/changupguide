@@ -255,7 +255,7 @@ function migrateGuideCovers() {
   } catch (e) { console.log('[migrate] covers skip', e.message); }
 }
 
-// ---------- 창업 인사이트 자동 발행: 하루 3편 (KST 09:05 메가커피 · 13:05 써브웨이 · 18:05 롯데리아, 구·시 지역별 — src/data/guide-brands.json), 처음 한 번 6편 ----------
+// ---------- 창업 인사이트 자동 발행: 주 2편 (KST 월·목 09:05) 심화 글 — 주제는 tools/deep_topics.mjs. 2026-12-31 하루 3편 지역 글에서 바꿈 ----------
 // 운영(Railway)에서만 동작. 로컬에서 시험하려면 AUTO_POSTS=1
 let guideBusy = false;
 function runGuides(args, why) {
@@ -269,11 +269,10 @@ function runGuides(args, why) {
 function guideTick() {
   if (!(ON_RAILWAY || process.env.AUTO_POSTS === '1') || process.env.AUTO_POSTS === '0') return;
   const k = new Date(Date.now() + 9 * 3600e3); const day = k.toISOString().slice(0, 10); const hm = k.getUTCHours() * 60 + k.getUTCMinutes();
-  const SLOTS = [9 * 60 + 5, 13 * 60 + 5, 18 * 60 + 5]; const st = setting('guideRuns') || {};
-  if (!st.initial) { setSetting('guideRuns', { initial: day, [day]: [0, 1, 2] }); runGuides(['--count', '6', '--date', day, '--now'], '첫 발행 6편'); return; }
-  const done = st[day] || []; const i = SLOTS.findIndex((t, n) => hm >= t && !done.includes(n)); if (i < 0) return;
-  const keep = Object.fromEntries(Object.entries(st).filter(([d]) => d === 'initial' || d >= new Date(Date.now() - 7 * 864e5 + 9 * 3600e3).toISOString().slice(0, 10)));
-  setSetting('guideRuns', { ...keep, [day]: [...done, i] }); runGuides(['--count', '1', '--slot', String(i), '--date', day], `${['오전', '오후', '저녁'][i]} 발행`);
+  const st = setting('guideRuns') || {}; const POST_DAYS = [1, 4]; // 월·목
+  if (!POST_DAYS.includes(k.getUTCDay()) || hm < 9 * 60 + 5 || (st[day] || []).length) return;
+  const keep = Object.fromEntries(Object.entries(st).filter(([d]) => d === 'initial' || d >= new Date(Date.now() - 14 * 864e5 + 9 * 3600e3).toISOString().slice(0, 10)));
+  setSetting('guideRuns', { initial: day, ...keep, [day]: [0] }); runGuides(['--count', '1', '--slot', '0', '--date', day], '심화 글 발행');
 }
 
 // ---------- 데이터 내보내기 + 재빌드 ----------
@@ -685,7 +684,7 @@ async function api(req, res, url) {
 
   // --- 글 발행 ---
   if (p === '/posts' && m === 'GET') { if (!need()) return; const dir = POSTS_DIR; const items = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.json')).map(f => { const p2 = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf-8')); return { slug: p2.slug, title: p2.title, date: p2.date, status: p2.status, listingId: p2.listingId, category: p2.category }; }).sort((a, b) => b.date.localeCompare(a.date)) : []; return json(res, 200, { items }); }
-  if (p === '/posts/generate' && m === 'POST') { if (!needAdmin()) return; exportData(); const child = spawn(process.execPath, [path.join(ROOT, 'tools/make_guides.mjs'), '--count', String(Math.min(6, Number(body.count) || 3)), '--now'], { cwd: ROOT, env: { ...process.env, ...BUILD_ENV }, stdio: ['ignore', 'pipe', 'pipe'] }); let out = ''; child.stdout.on('data', d => out += d); child.stderr.on('data', d => out += d); child.on('close', code => { scheduleRebuild(1000); json(res, 200, { ok: code === 0, log: out }); }); return; }
+  if (p === '/posts/generate' && m === 'POST') { if (!needAdmin()) return; exportData(); const child = spawn(process.execPath, [path.join(ROOT, 'tools/make_guides.mjs'), '--count', String(Math.min(2, Number(body.count) || 1)), '--now'], { cwd: ROOT, env: { ...process.env, ...BUILD_ENV }, stdio: ['ignore', 'pipe', 'pipe'] }); let out = ''; child.stdout.on('data', d => out += d); child.stderr.on('data', d => out += d); child.on('close', code => { scheduleRebuild(1000); json(res, 200, { ok: code === 0, log: out }); }); return; }
   if ((mm = p.match(/^\/posts\/([^/]+)$/)) && m === 'PUT') { if (!needAdmin()) return; if (!/^[^/\\.][^/\\]*$/.test(mm[1])) return json(res, 400, {}); const f = path.join(POSTS_DIR, decodeURIComponent(mm[1]) + '.json'); if (!fs.existsSync(f)) return json(res, 404, {}); const p2 = JSON.parse(fs.readFileSync(f, 'utf-8')); Object.assign(p2, { title: body.title ?? p2.title, status: body.status ?? p2.status, body: body.body ?? p2.body, desc: body.desc ?? p2.desc, updated: now() }); fs.writeFileSync(f, JSON.stringify(p2, null, 1)); scheduleRebuild(); return json(res, 200, { ok: true }); }
 
   // --- 설정·운영 ---

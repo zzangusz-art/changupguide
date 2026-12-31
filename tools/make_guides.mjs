@@ -1,13 +1,15 @@
 // 창업 인사이트 자동 발행 — 브랜드별 창업 가이드 · 프랜차이즈/양도양수 키워드 가이드 · 지역별 창업 가이드
 // 숫자는 모두 창업가이드에 실제 등록된 공개 매장(예시 매장 제외)에서 계산합니다. 외부 출처 숫자·추정치는 쓰지 않습니다.
 // usage: node tools/make_guides.mjs [--count 1] [--slot 0|1|2] [--date 2026-11-16]
-//   지금(guide-brands.json mode=local): 집중 브랜드(메가커피·써브웨이·롯데리아)를 구·시 지역별로 발행 — slot 0/1/2 = 첫째/둘째/셋째 브랜드
+//   지금(guide-brands.json mode=deep): 심화 글을 주 2편(월·목) — tools/deep_topics.mjs 의 주제를 순서대로 한 번씩. 다 쓰면 멈춘다(얇은 글로 채우지 않음)
+//   mode=local: 집중 브랜드(메가커피·써브웨이·롯데리아)를 구·시 지역별로 발행 — slot 0/1/2 = 첫째/둘째/셋째 브랜드
 //   mode=mix: slot 0 = 브랜드 가이드, 1 = 키워드 가이드, 2 = 지역 가이드 (없으면 다음 순서로 대체)
 //   데이터: CU_DATA_DIR(listings.json, brands.json) · 글 저장: CU_POSTS_DIR
 import fs from 'node:fs';
 import path from 'node:path';
 import { SITE, CATEGORIES, BUDGETS } from '../src/data.mjs';
 import { fmtWon, fmtMan, fmtNum } from '../src/lib/text.mjs';
+import { deepTopics } from './deep_topics.mjs';
 
 const args = process.argv.slice(2); const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const COUNT = Number(opt('--count', 1)); const SLOT = opt('--slot', null);
@@ -344,11 +346,11 @@ function localCover(list, brandArr, k) {
 // 보이는 글자(본문 + 자주 묻는 질문)로 검사하고, 기준에 못 미치는 주제는 채우지 않고 건너뛴다.
 const mdText = md => String(md).split('\n').filter(x => !/^\|[\s\-:|]+\|$/.test(x.trim())).map(x => x.replace(/^#{1,6}\s+/, '').replace(/^>\s?/, '').replace(/^[-*]\s+/, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\*\*/g, '').replace(/\|/g, ' ')).join('\n');
 const nbLen = t => String(t).replace(/\s+/g, '').length;
-function checkV2(p) {
+function checkV2(p, minLen = 2000) {
   const err = []; const kw = p.kw;
   const all = `${p.body}\n## 자주 묻는 질문\n${p.faq.map(f => `### Q. ${f.q}\n${f.a}`).join('\n')}`; const full = mdText(all);
   const prose = mdText(all.split('\n').filter(x => !/^\|.*\|$/.test(x.trim()) && !/^- \[[^\]]+\]\([^)]+\)$/.test(x.trim())).join('\n')); // 반복 검사는 표·관련 글 목록을 뺀 문장만
-  const len = nbLen(full); if (len < 2000 || len > 5500) err.push(`분량 ${len}자(2,000~5,500)`);
+  const len = nbLen(full); if (len < minLen || len > 5500) err.push(`분량 ${len}자(${minLen}~5,500)`);
   const h2 = (p.body.match(/^## .+$/gm) || []).map(x => x.slice(3)); const cnt = h2.length + 1;
   if (cnt < 6 || cnt > 9) err.push(`소제목 ${cnt}개(6~9)`);
   if (h2[0] !== '한눈에 보기') err.push('첫 소제목이 한눈에 보기가 아님');
@@ -471,6 +473,22 @@ function localGuide(start) {
   return null;
 }
 
+// ---------- 심화 글 (2026-12-31부터): 질문 하나를 끝까지 다루는 글, 2,500자 이상 ----------
+function deepGuide() {
+  const topics = deepTopics({ L, fmtWon, fmtMan, fmtNum, asOf }).filter(t => !usedKeys.has(t.key));
+  console.log(`남은 심화 주제 ${topics.length}개`);
+  for (const t of topics) {
+    let d; try { d = t.build(); } catch (e) { console.log('건너뜀:', t.key, '—', e.message); continue; }
+    const post = { key: t.key, category: t.cat, rules: 'v2', ...d }; const c = checkV2(post, 2500);
+    if (/권리금|undefined|NaN|null/.test(post.title + post.desc + post.body + JSON.stringify(post.faq))) c.err.push('쓰면 안 되는 낱말이나 빈 숫자');
+    if (c.err.length) { console.log('기준 미달로 건너뜀:', t.key, '—', c.err.join(' / ')); continue; }
+    const slug = t.cover.startsWith('brand:') ? t.cover.slice(6) : null; const pics = slug ? pickList(L.filter(l => l.brandSlug === slug), 60).flatMap(l => l.images?.slice(0, 1) || []) : [];
+    post.cover = pics.find(x => !usedCovers.has(x)) || coverFor(slug ? 'brand' : t.cover, 'img/og/brand.jpg');
+    console.log(`기준 통과: ${t.key} — ${c.len}자, 소제목 ${c.h2}개, 대표 키워드 ${c.kc}회`); return post;
+  }
+  return null;
+}
+
 // ---------- 발행 ----------
 const MAKERS = [brandGuide, kwGuide, regionGuide];
 const out = [];
@@ -478,7 +496,8 @@ const slots = [9, 13, 18]; // 발행 시각(KST)
 for (let i = 0; i < COUNT; i++) {
   const start = SLOT != null ? Number(SLOT) + i : (existing.filter(p => p.generator === 'guide-v1').length + i);
   let post = null;
-  if (LOCAL_MODE) post = localGuide(start % FOCUS.length);
+  if (GCFG.mode === 'deep') post = deepGuide();
+  else if (LOCAL_MODE) post = localGuide(start % FOCUS.length);
   else for (let k = 0; k < MAKERS.length && !post; k++) post = MAKERS[(start + k) % MAKERS.length]();
   if (!post) { console.log('발행할 새 주제가 없습니다.'); break; }
   usedKeys.add(post.key);

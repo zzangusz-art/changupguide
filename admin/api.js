@@ -141,7 +141,7 @@ export class LocalApi {
   async postNotice(n) { const u = this.admin(); this.db.notices.unshift({ id: uid('n'), title: n.title, body: n.body, authorId: u.id, createdAt: now(), reads: [] }); this.save(); return { ok: true }; }
   async readNotice(id) { const u = this.need(); const n = this.db.notices.find(x => x.id === id); if (n) { n.reads = n.reads || []; if (!n.reads.includes(u.id)) n.reads.push(u.id); } this.save(); return { ok: true }; }
   async posts() { this.need(); return this.db.posts; }
-  async generatePosts() { this.admin(); return { ok: true, log: '데모 모드에서는 글 생성이 서버(또는 GitHub Actions)에서만 실행됩니다. 실제 운영에서는 매일 09:05·13:05·18:05에 자동 발행됩니다.' }; }
+  async generatePosts() { this.admin(); return { ok: true, log: '데모 모드에서는 글 생성이 서버(또는 GitHub Actions)에서만 실행됩니다. 실제 운영에서는 매주 월·목 09:05에 자동 발행됩니다.' }; }
   async updatePost(slug, patch) { this.admin(); const p = this.db.posts.find(x => x.slug === slug); if (p) Object.assign(p, patch); this.save(); return { ok: true }; }
   async settings() { this.admin(); return { ...this.db.settings, lastBuild: null, siteUrl: location.origin + (window.CU_BASE || '').replace('__SITE_BASE__', ''), base: '' }; }
   async saveSettings(s) { this.admin(); if (s.sms) this.db.settings.sms = { ...this.db.settings.sms, ...s.sms }; if (s.notifyAdmin != null) this.db.settings.notifyAdmin = !!s.notifyAdmin; if (s.site) this.db.settings.site = { ...(this.db.settings.site || {}), ...s.site }; this.save(); return { ok: true }; }
